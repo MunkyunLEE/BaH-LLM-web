@@ -988,7 +988,7 @@ export async function api(path, opts = {}) {
   if (p === '/api/examples') {
     const ex = await examples();
     const en = getLang() !== 'ko';
-    return Object.entries(ex).map(([name, v]) => ({ name, title: (en && v.title_en) || v.title, note: (en && v.note_en) || v.note, prompts: (en && v.prompts_en) || v.prompts || [], file: v.file }));
+    return Object.entries(ex).map(([name, v]) => ({ name, title: (en && v.title_en) || v.title, note: (en && v.note_en) || v.note, prompts: (en && v.prompts_en) || v.prompts || [], file: v.file, group: (en && v.group_en) || v.group || '' }));
   }
   if (p.startsWith('/api/examples/')) {
     const name = p.split('/').pop();

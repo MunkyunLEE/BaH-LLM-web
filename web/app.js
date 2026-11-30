@@ -1447,11 +1447,18 @@ async function loadExamples() {
   const sel = $('example');
   const keep = sel.value;
   while (sel.options.length > 1) sel.remove(1);
+  while (sel.children.length > 1) sel.lastChild.remove();
+  let grp = null;
   for (const e of list) {
     const o = new Option(e.title, e.name);
     o.dataset.note = e.note;
     o.dataset.prompts = JSON.stringify(e.prompts);
-    sel.append(o);
+    if (e.group && (!grp || grp.label !== e.group)) {
+      grp = document.createElement('optgroup');
+      grp.label = e.group;
+      sel.append(grp);
+    }
+    (e.group ? grp : sel).append(o);
   }
   sel.value = keep;
 }

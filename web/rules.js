@@ -286,9 +286,10 @@ function parseKinematic(c, geo, ctx, info) {
   const space = c.has(V.SPACE);
   const prot = !space && c.has(V.PLASTROT) && c.has(V.PLOT);
   const angle = !space && !prot && c.has(V.ANGLE) && c.has(V.PLOT);
-  const degRe = new RegExp(NUM + '\\s*(?:도|°|deg(?:rees?)?)', 'g');
-  const driveCtx = c.has(V.DRIVE) || (c.has(V.EDGEW) && c.has('(?<![a-z])to\\s*' + NUM.replace('(', '(?:') + '\\s*(?:°|deg)'));
-  const degs = driveCtx ? [...c.w.matchAll(degRe)].map((m) => +m[1]) : [];
+  const N0 = NUM.replace('(', '(?:');
+  const degRe = new RegExp('(' + N0 + '(?:\\s*,\\s*' + N0 + ')*)\\s*(?:도|°|deg(?:rees?)?)', 'g');
+  const driveCtx = c.has(V.DRIVE) || (ctx.driveAll && c.has(V.EDGEW)) || (c.has(V.EDGEW) && c.has('(?<![a-z])to\\s*' + N0 + '\\s*(?:°|deg)'));
+  const degs = driveCtx ? [...c.w.matchAll(degRe)].flatMap((m) => m[1].split(',').map((v) => +v.trim())) : [];
   const dofOnly = c.has(V.DOF);
   const stiff = c.has(V.STIFFMODE);
   if (!space && !angle && !prot && !degs.length && !dofOnly && !stiff) return null;
@@ -813,11 +814,24 @@ export function parse(text, geo, spec, picked, ctx = {}) {
   const info = { complete: false, ask: false, unknown: false, run: false, undo: false, answered: false, view: null };
   const all = [];
   const msgs = [];
+  const driveAll = new RegExp(V.DRIVE).test(text.toLowerCase());
   for (const cl of splitClauses(text)) {
-    const r = parseClause(cl, geo, spec, { ...ctx, picked }, info);
+    const r = parseClause(cl, geo, spec, { ...ctx, picked, driveAll }, info);
     all.push(...r.ops);
     msgs.push(...r.msgs);
     if (info.ask || info.undo) break;
+  }
+  const drv = all.filter((o) => o.op === 'set_bh' && Array.isArray(o.drivers) && o.drivers.length);
+  if (drv.length > 1) {
+    const merged = { op: 'set_bh', drivers: drv.flatMap((o) => o.drivers), targets: drv.flatMap((o) => o.targets) };
+    const first = all.indexOf(drv[0]);
+    for (const o of drv) all.splice(all.indexOf(o), 1);
+    all.splice(first, 0, merged);
+    const ks = all.filter((o) => o.op === 'set_step' && o.type === 'kinematic');
+    for (const o of ks.slice(1)) all.splice(all.indexOf(o), 1);
+    const km = msgs.filter((m) => m.startsWith(tl('기구 해석: 구동 주름 {v}', { v: '' })));
+    for (const m of km) msgs.splice(msgs.indexOf(m), 1);
+    msgs.push(tl('기구 해석: 구동 주름 {v}', { v: merged.drivers.map((k, i) => `${edgeName(k)} → ${merged.targets[i]}°`).join(', ') }));
   }
   info.complete = !info.unknown && !info.ask && (all.length > 0 || info.run || info.undo || info.answered);
   if (info.partial && info.partial.length) {

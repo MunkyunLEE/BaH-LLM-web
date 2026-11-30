@@ -35,6 +35,20 @@ A bar-and-hinge origami simulator that computes in the browser. The MERLIN2 MATL
 
 Also: mirror symmetry, pressure (Global / Local follower), geometric contact, elasto-plasticity (Tang 2026), cyclic loading, initial imperfection, curved-crease and kirigami stiffness formulas. Default contours follow MERLIN2 (sum of bar forces per node, bar stress per bar).
 
+## Built-in examples
+
+Pick one from the example menu (grouped by topic) and press "Example + conditions".
+
+| Group | Examples |
+| --- | --- |
+| 1. Basic folding (static, checked against MERLIN2) | 1 Single crease fold · 2 Miura 3x3 folding · 3 Hexagonal panel twist |
+| 2. Loads and boundary conditions | 4 Pressure on a corrugated sheet · 5 Half Miura with a symmetry plane |
+| 3. Rigid folding (kinematics) | 6 Miura · 7 Waterbomb 6×6 · 8 Yoshimura 6×6 |
+| 4. Vibration (modal) | 9 Miura free-free modes |
+| 5. Plasticity and cyclic loading | 10 Single Kresling cyclic compression · 11 Miura 3x3 cyclic compression (PEEQ) |
+| 6. Contact | 12 Flap folding onto a base plate |
+| 7. Kirigami (cuts) | 13 Kirigami slit sheet in tension |
+
 ## Example sentences
 
 `fix the bottom` · `fix node 8` · `move node 59 by -30 mm in y` · `pressure 0.001 MPa downward on top` · `symmetry x = 0` · `arc-length` · `stiffness modes 6` · `dof analysis` · `drive crease 2-7 to 120 deg` · `solution space of creases 2-7, 7-12, 6-7` · `node 59 force-displacement plot` · `run` · `help`
