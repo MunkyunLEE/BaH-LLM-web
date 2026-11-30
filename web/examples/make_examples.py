@@ -260,31 +260,6 @@ P["miura_plastic"] = {
     ],
 }
 
-
-P["waterbomb_rigid"] = {
-    "title": "12. 워터밤 6×6 강체 접힘 (직각이등변 삼각형)",
-    "file": "waterbomb_6x6.obj",
-    "note": "6주름 워터밤 기본형 격자 (가로 주름 산, 대각 주름 골). 거의 평면(대각 2°)에서 시작해 자유도 21개만큼 대각 주름을 구동해 원통으로 말리는 대칭 강체 접힘(대각 40°)까지 접습니다. 가운데 패널 고정, 패널 강체 가정",
-    "prompts": ["자유도 해석", "해석 실행", "26-27 주름 이면각 그래프"],
-    "ops": [
-        {"op": "set_material", "E": 3000, "nu": 0.3, "thickness": 0.5},
-        {"op": "set_bh", "drivers": ["43-51", "38-45", "0-8", "6-13", "23-30", "28-36", "43-50", "38-46", "1-8", "5-13", "15-23", "21-28", "40-48", "3-11", "35-43", "31-38", "2-10", "5-12", "1-9", "40-47", "4-12"], "targets": [140.0, 220.0, 140.0, 220.0, 220.0, 140.0, 220.0, 140.0, 220.0, 140.0, 140.0, 220.0, 140.0, 140.0, 140.0, 220.0, 140.0, 220.0, 140.0, 220.0, 140.0]},
-        {"op": "set_step", "type": "kinematic", "increments": 80},
-    ],
-}
-
-P["yoshimura_rigid"] = {
-    "title": "13. 요시무라 6×6 강체 접힘 (정삼각형)",
-    "file": "yoshimura_6x6.obj",
-    "note": "정삼각형 다이아몬드 격자 (가로 주름 산, 대각 주름 골). 대각 2° 에서 시작해 자유도 21개만큼 대각 주름을 구동해 원통이 닫히기 직전(대각 30°)까지 접습니다. 가운데 패널 고정, 패널 강체 가정",
-    "prompts": ["자유도 해석", "해석 실행", "26-27 주름 이면각 그래프"],
-    "ops": [
-        {"op": "set_material", "E": 3000, "nu": 0.3, "thickness": 0.5},
-        {"op": "set_bh", "drivers": ["38-45", "43-51", "0-8", "6-13", "23-30", "28-36", "43-50", "38-46", "5-13", "1-8", "15-23", "21-28", "41-48", "3-10", "31-38", "35-43", "4-11", "1-9", "5-12", "41-49", "2-9"], "targets": [210.0, 150.0, 150.0, 210.0, 210.0, 150.0, 210.0, 150.0, 150.0, 210.0, 150.0, 210.0, 210.0, 210.0, 210.0, 150.0, 210.0, 150.0, 210.0, 150.0, 210.0]},
-        {"op": "set_step", "type": "kinematic", "increments": 80},
-    ],
-}
-
 EN = {
     "miura_fold": ("1. Miura 3x3 folding (prescribed displacement, N5B8 auto stiffness)",
                    "x min edge constrained in x, one node fully fixed, x max edge pushed -15 mm in x to fold. MERLIN2 displacement loading (damped Newton).",
@@ -298,12 +273,6 @@ EN = {
     "miura_plastic": ("11. Miura 3x3 cyclic compression (quad mesh, plastic hinges, PEEQ)",
                       "Quad-panel (N5B8) Miura folded by -15 mm in x and returned, 2 cycles. Aluminum, thickness 0.3, elasto-plastic fold and bend hinges (yield moment 0.05 N·mm/mm per length, hardening 0.05). Use the contour 'Fold crease accumulated plastic rotation' to see where plasticity builds up.",
                       ["run", "crease 2-9 plastic rotation plot", "node 1 force-displacement plot"]),
-    "waterbomb_rigid": ("12. Waterbomb 6×6 rigid folding (right isosceles triangles)",
-                        "Grid of six-crease waterbomb bases (horizontal creases mountain, diagonals valley). Starts almost flat (diagonals 2°) and drives 21 diagonal creases (= DOF) until the sheet rolls into the symmetric waterbomb tube (diagonals 40°). Centre panel fixed, rigid panels",
-                        ["DOF analysis", "run", "crease 26-27 dihedral plot"]),
-    "yoshimura_rigid": ("13. Yoshimura 6×6 rigid folding (equilateral triangles)",
-                        "Equilateral diamond lattice (horizontal creases mountain, diagonals valley). Starts at diagonals 2° and drives 21 diagonal creases (= DOF) until just before the cylinder closes (diagonals 30°). Centre panel fixed, rigid panels",
-                        ["DOF analysis", "run", "crease 26-27 dihedral plot"]),
     "simple_fold": ("4. Single crease fold (geometry of Tang 2026 Fig. 4)",
                     "Triangle ABC fixed, point D lifted in z to fold crease AB. Aluminum, plastic hinge.",
                     ["node 4 force-displacement plot", "run"]),
@@ -336,7 +305,7 @@ GROUPS = [
     ("하중·경계 조건", "Loads and boundary conditions",
      ["pressure_sheet", "miura_symmetry"]),
     ("강체 접힘 (기구 해석)", "Rigid folding (kinematics)",
-     ["miura_kinematic", "waterbomb_rigid", "yoshimura_rigid"]),
+     ["miura_kinematic"]),
     ("고유 진동 (모달)", "Vibration (modal)",
      ["miura_modal"]),
     ("소성·반복 하중", "Plasticity and cyclic loading",

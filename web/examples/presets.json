@@ -387,170 +387,8 @@
   "group": "3. 강체 접힘 (기구 해석)",
   "group_en": "3. Rigid folding (kinematics)"
  },
- "waterbomb_rigid": {
-  "title": "7. 워터밤 6×6 강체 접힘 (직각이등변 삼각형)",
-  "file": "waterbomb_6x6.obj",
-  "note": "6주름 워터밤 기본형 격자 (가로 주름 산, 대각 주름 골). 거의 평면(대각 2°)에서 시작해 자유도 21개만큼 대각 주름을 구동해 원통으로 말리는 대칭 강체 접힘(대각 40°)까지 접습니다. 가운데 패널 고정, 패널 강체 가정",
-  "prompts": [
-   "자유도 해석",
-   "해석 실행",
-   "26-27 주름 이면각 그래프"
-  ],
-  "ops": [
-   {
-    "op": "set_material",
-    "E": 3000,
-    "nu": 0.3,
-    "thickness": 0.5
-   },
-   {
-    "op": "set_bh",
-    "drivers": [
-     "43-51",
-     "38-45",
-     "0-8",
-     "6-13",
-     "23-30",
-     "28-36",
-     "43-50",
-     "38-46",
-     "1-8",
-     "5-13",
-     "15-23",
-     "21-28",
-     "40-48",
-     "3-11",
-     "35-43",
-     "31-38",
-     "2-10",
-     "5-12",
-     "1-9",
-     "40-47",
-     "4-12"
-    ],
-    "targets": [
-     140.0,
-     220.0,
-     140.0,
-     220.0,
-     220.0,
-     140.0,
-     220.0,
-     140.0,
-     220.0,
-     140.0,
-     140.0,
-     220.0,
-     140.0,
-     140.0,
-     140.0,
-     220.0,
-     140.0,
-     220.0,
-     140.0,
-     220.0,
-     140.0
-    ]
-   },
-   {
-    "op": "set_step",
-    "type": "kinematic",
-    "increments": 80
-   }
-  ],
-  "title_en": "7. Waterbomb 6×6 rigid folding (right isosceles triangles)",
-  "note_en": "Grid of six-crease waterbomb bases (horizontal creases mountain, diagonals valley). Starts almost flat (diagonals 2°) and drives 21 diagonal creases (= DOF) until the sheet rolls into the symmetric waterbomb tube (diagonals 40°). Centre panel fixed, rigid panels",
-  "prompts_en": [
-   "DOF analysis",
-   "run",
-   "crease 26-27 dihedral plot"
-  ],
-  "group": "3. 강체 접힘 (기구 해석)",
-  "group_en": "3. Rigid folding (kinematics)"
- },
- "yoshimura_rigid": {
-  "title": "8. 요시무라 6×6 강체 접힘 (정삼각형)",
-  "file": "yoshimura_6x6.obj",
-  "note": "정삼각형 다이아몬드 격자 (가로 주름 산, 대각 주름 골). 대각 2° 에서 시작해 자유도 21개만큼 대각 주름을 구동해 원통이 닫히기 직전(대각 30°)까지 접습니다. 가운데 패널 고정, 패널 강체 가정",
-  "prompts": [
-   "자유도 해석",
-   "해석 실행",
-   "26-27 주름 이면각 그래프"
-  ],
-  "ops": [
-   {
-    "op": "set_material",
-    "E": 3000,
-    "nu": 0.3,
-    "thickness": 0.5
-   },
-   {
-    "op": "set_bh",
-    "drivers": [
-     "38-45",
-     "43-51",
-     "0-8",
-     "6-13",
-     "23-30",
-     "28-36",
-     "43-50",
-     "38-46",
-     "5-13",
-     "1-8",
-     "15-23",
-     "21-28",
-     "41-48",
-     "3-10",
-     "31-38",
-     "35-43",
-     "4-11",
-     "1-9",
-     "5-12",
-     "41-49",
-     "2-9"
-    ],
-    "targets": [
-     210.0,
-     150.0,
-     150.0,
-     210.0,
-     210.0,
-     150.0,
-     210.0,
-     150.0,
-     150.0,
-     210.0,
-     150.0,
-     210.0,
-     210.0,
-     210.0,
-     210.0,
-     150.0,
-     210.0,
-     150.0,
-     210.0,
-     150.0,
-     210.0
-    ]
-   },
-   {
-    "op": "set_step",
-    "type": "kinematic",
-    "increments": 80
-   }
-  ],
-  "title_en": "8. Yoshimura 6×6 rigid folding (equilateral triangles)",
-  "note_en": "Equilateral diamond lattice (horizontal creases mountain, diagonals valley). Starts at diagonals 2° and drives 21 diagonal creases (= DOF) until just before the cylinder closes (diagonals 30°). Centre panel fixed, rigid panels",
-  "prompts_en": [
-   "DOF analysis",
-   "run",
-   "crease 26-27 dihedral plot"
-  ],
-  "group": "3. 강체 접힘 (기구 해석)",
-  "group_en": "3. Rigid folding (kinematics)"
- },
  "miura_modal": {
-  "title": "9. 미우라 자유-자유 모달 (질량 포함)",
+  "title": "7. 미우라 자유-자유 모달 (질량 포함)",
   "file": "miura_flat.obj",
   "note": "구속 없이 고유진동 해석. 강체 모드 6개 다음에 접힘 모드가 나옵니다 (Filipov 2017 그림 11 의 경향).",
   "prompts": [
@@ -571,7 +409,7 @@
     "modes": 10
    }
   ],
-  "title_en": "9. Miura free-free modal (with mass)",
+  "title_en": "7. Miura free-free modal (with mass)",
   "note_en": "Eigen analysis without supports. Six rigid-body modes come first, then folding modes (trend of Filipov 2017 Fig. 11).",
   "prompts_en": [
    "run",
@@ -581,7 +419,7 @@
   "group_en": "4. Vibration (modal)"
  },
  "kresling_cycle": {
-  "title": "10. 크레슬링 1단 반복 압축 (소성 힌지, Tang 2026)",
+  "title": "8. 크레슬링 1단 반복 압축 (소성 힌지, Tang 2026)",
   "file": "kresling.obj",
   "note": "아래 링 고정, 위 링을 z 방향으로 -12 mm 눌렀다 되돌리기 3회. 알루미늄 두께 0.3, 접힘 힌지 탄소성 (길이당 항복 모멘트 0.05 N·mm/mm, 경화 0.05, Tang 2026 처럼 주름선을 따로 보정한 값).",
   "prompts": [
@@ -633,7 +471,7 @@
     "increments": 60
    }
   ],
-  "title_en": "10. Single Kresling, cyclic compression (plastic hinges, Tang 2026)",
+  "title_en": "8. Single Kresling, cyclic compression (plastic hinges, Tang 2026)",
   "note_en": "Bottom ring fixed, top ring pushed -12 mm in z and returned, 3 cycles. Aluminum, thickness 0.3, elasto-plastic fold hinges (yield moment 0.05 N·mm/mm per length, hardening 0.05, calibrated along creases as in Tang 2026).",
   "prompts_en": [
    "run",
@@ -644,7 +482,7 @@
   "group_en": "5. Plasticity and cyclic loading"
  },
  "miura_plastic": {
-  "title": "11. 미우라 3x3 반복 압축 (4변형 메쉬, 소성 힌지 PEEQ)",
+  "title": "9. 미우라 3x3 반복 압축 (4변형 메쉬, 소성 힌지 PEEQ)",
   "file": "miura_3x3.obj",
   "note": "4변형 패널(N5B8) 미우라를 x 방향으로 -15 mm 접었다 되돌리기 2회. 알루미늄 두께 0.3, 접힘·휨 힌지 탄소성 (길이당 항복 모멘트 0.05 N·mm/mm, 경화 0.05). 컨투어 '접힘 주름 누적 소성 회전' 으로 소성이 쌓이는 주름을 봅니다.",
   "prompts": [
@@ -722,7 +560,7 @@
     "increments": 80
    }
   ],
-  "title_en": "11. Miura 3x3 cyclic compression (quad mesh, plastic hinges, PEEQ)",
+  "title_en": "9. Miura 3x3 cyclic compression (quad mesh, plastic hinges, PEEQ)",
   "note_en": "Quad-panel (N5B8) Miura folded by -15 mm in x and returned, 2 cycles. Aluminum, thickness 0.3, elasto-plastic fold and bend hinges (yield moment 0.05 N·mm/mm per length, hardening 0.05). Use the contour 'Fold crease accumulated plastic rotation' to see where plasticity builds up.",
   "prompts_en": [
    "run",
@@ -733,7 +571,7 @@
   "group_en": "5. Plasticity and cyclic loading"
  },
  "flap_contact": {
-  "title": "12. 날개 판이 바닥 판 위로 접히며 접촉 (기하 접촉, 호장법)",
+  "title": "10. 날개 판이 바닥 판 위로 접히며 접촉 (기하 접촉, 호장법)",
   "file": "flap_contact.obj",
   "note": "바닥 판 네 꼭짓점 고정, 45° 로 선 날개 판 끝 변(5, 6번 점)에 아래로 힘. 접촉 간격 0.5 mm 로 날개가 바닥을 뚫지 않고 멈춥니다. 닿은 뒤에는 강성이 커져 MGDCM 하중 계수가 크게 뜁니다.",
   "prompts": [
@@ -789,7 +627,7 @@
     "lam_max": 2
    }
   ],
-  "title_en": "12. Flap folding onto a base plate (geometric contact, arc-length)",
+  "title_en": "10. Flap folding onto a base plate (geometric contact, arc-length)",
   "note_en": "Four corners of the base plate fixed, downward force on the free edge (nodes 5, 6) of a flap standing at 45°. With a 0.5 mm contact gap the flap stops without passing through the plate. After contact the stiffness rises, so the MGDCM load factor jumps.",
   "prompts_en": [
    "contact energy plot",
@@ -800,7 +638,7 @@
   "group_en": "6. Contact"
  },
  "kirigami_slit": {
-  "title": "13. 키리가미 슬릿 판 인장 (Khawale 2026 강성, 자름)",
+  "title": "11. 키리가미 슬릿 판 인장 (Khawale 2026 강성, 자름)",
   "file": "kirigami_slit.obj",
   "note": "내부 엣지는 모두 '휨', 가운데 슬릿 4칸은 '자름', 삼각형 메쉬 강성은 Khawale (F_s 0.85, F_B 0.125). x 최소 변 고정, x 최대 변을 x 방향으로 6 mm 당깁니다. 초기 결함 0.01 mm.",
   "prompts": [
@@ -889,7 +727,7 @@
     "imperfection": 0.01
    }
   ],
-  "title_en": "13. Kirigami slit sheet in tension (Khawale 2026 stiffness, cuts)",
+  "title_en": "11. Kirigami slit sheet in tension (Khawale 2026 stiffness, cuts)",
   "note_en": "All interior edges 'bend', four middle slits 'cut', triangle mesh stiffness by Khawale (F_s 0.85, F_B 0.125). x min edge fixed, x max edge pulled 6 mm in x. Initial imperfection 0.01 mm.",
   "prompts_en": [
    "run",

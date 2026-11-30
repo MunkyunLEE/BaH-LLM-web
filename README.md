@@ -43,11 +43,11 @@ Pick one from the example menu (grouped by topic) and press "Example + condition
 | --- | --- |
 | 1. Basic folding (static, checked against MERLIN2) | 1 Single crease fold · 2 Miura 3x3 folding · 3 Hexagonal panel twist |
 | 2. Loads and boundary conditions | 4 Pressure on a corrugated sheet · 5 Half Miura with a symmetry plane |
-| 3. Rigid folding (kinematics) | 6 Miura · 7 Waterbomb 6×6 · 8 Yoshimura 6×6 |
-| 4. Vibration (modal) | 9 Miura free-free modes |
-| 5. Plasticity and cyclic loading | 10 Single Kresling cyclic compression · 11 Miura 3x3 cyclic compression (PEEQ) |
-| 6. Contact | 12 Flap folding onto a base plate |
-| 7. Kirigami (cuts) | 13 Kirigami slit sheet in tension |
+| 3. Rigid folding (kinematics) | 6 Miura |
+| 4. Vibration (modal) | 7 Miura free-free modes |
+| 5. Plasticity and cyclic loading | 8 Single Kresling cyclic compression · 9 Miura 3x3 cyclic compression (PEEQ) |
+| 6. Contact | 10 Flap folding onto a base plate |
+| 7. Kirigami (cuts) | 11 Kirigami slit sheet in tension |
 
 ## Example sentences
 
