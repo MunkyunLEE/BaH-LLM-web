@@ -76,6 +76,8 @@ mm · N · tonne · s · MPa. Node numbers follow the OBJ order starting at 1 (t
 
 ## Derivative work and licensing
 
+**This is a personal project for learning and testing only. It is not a product, and it is not intended for commercial use.**
+
 This project is a derivative work. It is a C++ / WebAssembly port of the MERLIN2 v1.1 MATLAB code (Liu and Paulino), extended with features from the papers listed above. The MATLAB code was used as the reference for the structure, the formulas and the results of this implementation, and MERLIN2 results are used to check it (`tests/merlin/`).
 
 - **No license is granted.** This repository has no open-source license on purpose. The MERLIN2 source is the work of its authors and carries its own terms, and this port does not replace or relax them. Until the MERLIN2 authors' terms for redistribution of derived code are confirmed, no permission to copy, modify or redistribute this code is given. Use of the hosted web application is the only intended use.
@@ -94,6 +96,8 @@ This project is a derivative work. It is a C++ / WebAssembly port of the MERLIN2
 브라우저에서 바로 계산하는 바-힌지 오리가미 시뮬레이터입니다. MERLIN2 MATLAB 코드를 C++ 로 옮겨 WebAssembly 로 빌드했고, 서버 없이 브라우저 안에서 계산합니다. 경계·하중 조건과 결과 그래프는 한국어나 영어 문장으로 지시합니다. 화면 언어는 브라우저 언어를 따르며 (한국어가 아니면 영어), 왼쪽 위 EN/KR 버튼으로 바꿀 수 있습니다. 수식과 검증은 앱의 Theory 버튼에서 볼 수 있습니다.
 
 ### 2차 저작물과 라이선스
+
+**이 프로젝트는 개인 학습과 테스트를 위한 것입니다. 제품이 아니며 상업적 이용을 의도하지 않습니다.**
 
 이 프로젝트는 MERLIN2 v1.1 MATLAB 코드(Liu, Paulino)를 C++ / WebAssembly 로 옮기고 위 논문들의 기능을 더한 **2차 저작물**입니다. MATLAB 코드를 구조·수식·결과의 기준으로 삼았고, MERLIN2 결과로 검증합니다 (`tests/merlin/`).
 
