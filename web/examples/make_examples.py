@@ -195,6 +195,29 @@ P["kirigami_slit"] = {
     ],
 }
 
+Vc = [list(map(float, l.split()[1:4])) for l in open(os.path.join(HERE, "cc_half.obj")) if l.startswith("v ")]
+arc_lo = [2, 3] + list(range(5, 34, 2))
+arc_hi = list(range(34, 51))
+arcs = [[a, b] for seq in (arc_lo, arc_hi) for a, b in zip(seq, seq[1:])]
+bot = [i for i, v in enumerate(Vc) if abs(v[1]) < 1e-6]
+top = [i for i, v in enumerate(Vc) if abs(v[1] - 100) < 1e-6]
+P["curved_crease"] = {
+    "title": "12. 곡선 주름 2개 판 접기 (이산화 곡선 주름, Woodruff 2020)",
+    "file": "cc_half.obj",
+    "note": "곡선 주름 2개(꺾은선 32칸)만 '접힘', 나머지 엣지는 '휨'. 아래 변(y=0) 고정, 위 변(y=100)을 z 를 묶은 채 -y 로 60 mm 밀어 접습니다. 주름 곡률 때문에 접힘각이 가운데보다 양 끝에서 큽니다. 초기 결함 0.05 mm.",
+    "prompts": ["해석 실행", "에너지 그래프"],
+    "ops": [
+        {"op": "set_material", "E": 3000, "nu": 0.3, "thickness": 0.3},
+        {"op": "set_crease", "edges": "all", "type": "bend"},
+        {"op": "set_crease", "edges": arcs, "type": "fold"},
+        {"op": "add_bc", "select": {"nodes": bot}, "type": "fixed"},
+        {"op": "add_bc", "select": {"nodes": top}, "dofs": [2], "value": -60.0},
+        {"op": "add_bc", "select": {"nodes": top}, "dofs": [3]},
+        {"op": "add_bc", "select": {"nodes": [top[0]]}, "dofs": [1]},
+        {"op": "set_step", "type": "static", "increments": 100, "imperfection": 0.05},
+    ],
+}
+
 V, F, nx, ny = miura(2, 2, 70, 20, 20, 60)
 write_obj("miura_kin.obj", V, F)
 P["miura_kinematic"] = {
@@ -274,6 +297,9 @@ EN = {
     "flap_contact": ("10. Flap folding onto a base plate (geometric contact, arc-length)",
                      "Four corners of the base plate fixed, downward force on the free edge (nodes 5, 6) of a flap standing at 45°. With a 0.5 mm contact gap the flap stops without passing through the plate. After contact the stiffness rises, so the MGDCM load factor jumps.",
                      ["contact energy plot", "node 5 force-displacement plot", "run"]),
+    "curved_crease": ("12. Sheet with two curved creases (discretized curved creases, Woodruff 2020)",
+                      "Only the two curved creases (32 polyline segments) are 'fold', all other edges 'bend'. Bottom edge (y=0) fixed, top edge (y=100) held in z and pushed -60 mm in y to fold. Because of the crease curvature the fold angle is larger at the ends than in the middle. Initial imperfection 0.05 mm.",
+                      ["run", "energy plot"]),
 }
 for k, (t, n, pr) in EN.items():
     if k in P:
@@ -294,6 +320,8 @@ GROUPS = [
      ["flap_contact"]),
     ("키리가미 (자름)", "Kirigami (cuts)",
      ["kirigami_slit"]),
+    ("곡선 주름", "Curved creases",
+     ["curved_crease"]),
 ]
 assert sorted(k for g in GROUPS for k in g[2]) == sorted(P)
 Q = {}

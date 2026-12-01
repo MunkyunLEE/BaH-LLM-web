@@ -650,5 +650,266 @@
   ],
   "group": "7. 키리가미 (자름)",
   "group_en": "7. Kirigami (cuts)"
+ },
+ "curved_crease": {
+  "title": "11. 곡선 주름 2개 판 접기 (이산화 곡선 주름, Woodruff 2020)",
+  "file": "cc_half.obj",
+  "note": "곡선 주름 2개(꺾은선 32칸)만 '접힘', 나머지 엣지는 '휨'. 아래 변(y=0) 고정, 위 변(y=100)을 z 를 묶은 채 -y 로 60 mm 밀어 접습니다. 주름 곡률 때문에 접힘각이 가운데보다 양 끝에서 큽니다. 초기 결함 0.05 mm.",
+  "prompts": [
+   "해석 실행",
+   "에너지 그래프"
+  ],
+  "ops": [
+   {
+    "op": "set_material",
+    "E": 3000,
+    "nu": 0.3,
+    "thickness": 0.3
+   },
+   {
+    "op": "set_crease",
+    "edges": "all",
+    "type": "bend"
+   },
+   {
+    "op": "set_crease",
+    "edges": [
+     [
+      2,
+      3
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      5,
+      7
+     ],
+     [
+      7,
+      9
+     ],
+     [
+      9,
+      11
+     ],
+     [
+      11,
+      13
+     ],
+     [
+      13,
+      15
+     ],
+     [
+      15,
+      17
+     ],
+     [
+      17,
+      19
+     ],
+     [
+      19,
+      21
+     ],
+     [
+      21,
+      23
+     ],
+     [
+      23,
+      25
+     ],
+     [
+      25,
+      27
+     ],
+     [
+      27,
+      29
+     ],
+     [
+      29,
+      31
+     ],
+     [
+      31,
+      33
+     ],
+     [
+      34,
+      35
+     ],
+     [
+      35,
+      36
+     ],
+     [
+      36,
+      37
+     ],
+     [
+      37,
+      38
+     ],
+     [
+      38,
+      39
+     ],
+     [
+      39,
+      40
+     ],
+     [
+      40,
+      41
+     ],
+     [
+      41,
+      42
+     ],
+     [
+      42,
+      43
+     ],
+     [
+      43,
+      44
+     ],
+     [
+      44,
+      45
+     ],
+     [
+      45,
+      46
+     ],
+     [
+      46,
+      47
+     ],
+     [
+      47,
+      48
+     ],
+     [
+      48,
+      49
+     ],
+     [
+      49,
+      50
+     ]
+    ],
+    "type": "fold"
+   },
+   {
+    "op": "add_bc",
+    "select": {
+     "nodes": [
+      0,
+      1,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32
+     ]
+    },
+    "type": "fixed"
+   },
+   {
+    "op": "add_bc",
+    "select": {
+     "nodes": [
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67
+     ]
+    },
+    "dofs": [
+     2
+    ],
+    "value": -60.0
+   },
+   {
+    "op": "add_bc",
+    "select": {
+     "nodes": [
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67
+     ]
+    },
+    "dofs": [
+     3
+    ]
+   },
+   {
+    "op": "add_bc",
+    "select": {
+     "nodes": [
+      51
+     ]
+    },
+    "dofs": [
+     1
+    ]
+   },
+   {
+    "op": "set_step",
+    "type": "static",
+    "increments": 100,
+    "imperfection": 0.05
+   }
+  ],
+  "title_en": "11. Sheet with two curved creases (discretized curved creases, Woodruff 2020)",
+  "note_en": "Only the two curved creases (32 polyline segments) are 'fold', all other edges 'bend'. Bottom edge (y=0) fixed, top edge (y=100) held in z and pushed -60 mm in y to fold. Because of the crease curvature the fold angle is larger at the ends than in the middle. Initial imperfection 0.05 mm.",
+  "prompts_en": [
+   "run",
+   "energy plot"
+  ],
+  "group": "8. 곡선 주름",
+  "group_en": "8. Curved creases"
  }
 }

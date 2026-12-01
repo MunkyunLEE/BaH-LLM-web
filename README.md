@@ -50,6 +50,7 @@ Pick one from the example menu (grouped by topic) and press "Example + condition
 | 5. Plasticity and cyclic loading | 7 Single Kresling cyclic compression · 8 Miura 3x3 cyclic compression (PEEQ) |
 | 6. Contact | 9 Flap folding onto a base plate |
 | 7. Kirigami (cuts) | 10 Kirigami slit sheet in tension |
+| 8. Curved creases | 11 Sheet with two curved creases |
 
 ## Example sentences
 
