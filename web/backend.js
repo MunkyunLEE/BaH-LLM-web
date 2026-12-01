@@ -33,7 +33,18 @@ const S = {
   llm: llm.loadConfig(),
   worker: null,
   progress: { running: false },
+  gen: 0,
 };
+
+function stopWorker(msg) {
+  if (!S.worker) return;
+  S.worker.terminate();
+  S.worker = null;
+  S.progress = { running: false };
+  const rj = S.workerReject;
+  S.workerReject = null;
+  if (rj) rj(new Error(msg));
+}
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const nextId = (arr, p) => {
@@ -514,6 +525,8 @@ export function state(withView = true) {
 }
 
 function setModel(geo, spec) {
+  stopWorker(tl('다른 모델을 불러와 해석을 중단했습니다'));
+  S.gen += 1;
   S.geo = geo;
   S.spec = spec || defaultSpec();
   S.undo = [];
@@ -972,6 +985,7 @@ function runWorker(kind, input) {
     if (S.worker) S.worker.terminate();
     const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     S.worker = w;
+    S.workerReject = reject;
     S.progress = { running: true, t0: performance.now(), stage: tl('모델 준비 중') };
     w.onmessage = (e) => {
       const d = e.data;
@@ -981,11 +995,13 @@ function runWorker(kind, input) {
         S.progress = { running: false };
         w.terminate();
         S.worker = null;
+        S.workerReject = null;
         resolveP(d);
       } else if (d.type === 'error') {
         S.progress = { running: false };
         w.terminate();
         S.worker = null;
+        S.workerReject = null;
         reject(new Error(d.message));
       }
     };
@@ -1047,6 +1063,8 @@ export async function api(path, opts = {}) {
     return state();
   }
   if (p === '/api/reset') {
+    stopWorker(tl('초기화로 해석을 중단했습니다'));
+    S.gen += 1;
     S.geo = null;
     S.spec = null;
     S.result = null;
@@ -1059,7 +1077,9 @@ export async function api(path, opts = {}) {
     const kind = input.analysis.type === 'modal' ? 'modal' : input.analysis.type === 'kinematic' ? 'kinematic' : 'static';
     input.spaces = spaceInputs(S.spec);
     if (S.spec.bh.cell) input.cell = S.spec.bh.cell_vectors ? { vectors: S.spec.bh.cell_vectors } : {};
+    const gen = S.gen;
     const d = await runWorker(kind, input);
+    if (gen !== S.gen) throw new Error(tl('다른 모델을 불러와 해석을 중단했습니다'));
     if (kind === 'modal') d.result.useMass = input.analysis.useMass;
     S.result = buildResult(kind, input.analysis.type, d.model, d.result, d.frames, d.elapsed);
     S.result.spaces = {};
@@ -1082,9 +1102,7 @@ export async function api(path, opts = {}) {
   }
   if (p === '/api/cancel/solve') {
     if (S.worker) {
-      S.worker.terminate();
-      S.worker = null;
-      S.progress = { running: false };
+      stopWorker(tl('해석을 중단했습니다'));
       throw new Error(tl('해석을 중단했습니다'));
     }
     return {};

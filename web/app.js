@@ -550,9 +550,11 @@ function followSymbols() {
   if (!st || !st.view) return;
   const res = !!R.mesh && !!R.pos && $('showResult').checked;
   const nIn = res ? R.mesh.nInput : 0;
+  const nV = st.view.nodes.length;
   const P = (i) => (res && i < nIn ? new THREE.Vector3(R.pos[3 * i], R.pos[3 * i + 1], R.pos[3 * i + 2]) : new THREE.Vector3(...st.view.nodes[i]));
   for (const c of G.symbols.children) {
     const u = c.userData;
+    if ((u.follow && u.follow.node >= nV) || (u.followSeg && u.followSeg.some((e) => e.node >= nV))) continue;
     if (u.follow) c.position.copy(P(u.follow.node).sub(u.follow.dir.clone().multiplyScalar(u.follow.back)));
     else if (u.followSeg) {
       const at = c.geometry.attributes.position;
@@ -1358,6 +1360,7 @@ async function refresh(s, opt = {}) {
   if (st.view === undefined && prev) st.view = prev.view;
   if (key !== lastGeoKey) {
     lastGeoKey = key;
+    clear(G.symbols);
     SEL.nodes.clear();
     SEL.edges.clear();
     drawSel();
@@ -1474,15 +1477,27 @@ function chips(prompts) {
   }
 }
 
+function resetScene() {
+  stopPlay();
+  if (BH.edit) setEdit(false);
+  clear(G.result);
+  clear(G.symbols);
+  clear(G.rigid);
+  R.mesh = null;
+  R.pos = null;
+  R.frames.clear();
+  clearSel();
+  BH.sel.clear();
+  lastGeoKey = '';
+}
+
 async function openExample(preset) {
   const sel = $('example');
   if (!sel.value) return;
   note(t('불러오는 중…'));
   try {
     const s = await api(`/api/examples/${sel.value}?preset=${preset}`, { method: 'POST' });
-    clearSel();
-    BH.sel.clear();
-    lastGeoKey = '';
+    resetScene();
     $('chatLog').innerHTML = '';
     const o = sel.selectedOptions[0];
     chips(JSON.parse(o.dataset.prompts));
@@ -1980,7 +1995,7 @@ function bind() {
     note('불러오는 중…');
     try {
       const s = await api('/api/upload', { file: { name: f.name, text: await f.text() } });
-      lastGeoKey = '';
+      resetScene();
       $('chatLog').innerHTML = '';
       chips(getLang() === 'ko' ? ['바닥 고정', '1번 절점 고정', '선택한 절점에 아래로 1 N', '해석 실행'] : ['fix bottom', 'fix node 1', 'selected nodes 1 N downward', 'run analysis']);
       await refresh(s);
@@ -2012,7 +2027,7 @@ function bind() {
     if (!f) return;
     try {
       const s = await api('/api/import/spec', { json: JSON.parse(await f.text()) });
-      lastGeoKey = '';
+      resetScene();
       await refresh(s);
       note(t('{f} 을(를) 열었습니다', { f: f.name }));
     } catch (err) {

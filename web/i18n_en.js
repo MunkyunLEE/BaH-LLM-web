@@ -414,6 +414,8 @@ export const EN = {
   "바-힌지 모델은 OBJ (삼각형·사각형 패널) 를 받습니다": "The bar-and-hinge model takes OBJ files (triangle / quad panels)",
   "되돌릴 내용이 없습니다": "Nothing to undo",
   "해석을 중단했습니다": "Analysis aborted",
+  "다른 모델을 불러와 해석을 중단했습니다": "Analysis aborted because another model was loaded",
+  "초기화로 해석을 중단했습니다": "Analysis aborted by reset",
   "알 수 없는 요청: {v}": "Unknown request: {v}",
   "OBJ 의 l(선)로 표시한 엣지와 꺾인 엣지는 접힘, 나머지는 휨으로 판정": "Edges marked with l (lines) in the OBJ and kinked edges are folds, the rest are bends",
   "평평한 전개도라 내부 엣지를 모두 접힘으로 판정 (휨으로 바꿀 엣지는 직접 골라 주세요)": "Flat crease pattern: all interior edges are folds (pick edges to change to bend)",
