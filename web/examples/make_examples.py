@@ -84,23 +84,6 @@ P["miura_fold"] = {
     ],
 }
 
-hexv = [[0, 0, 0], [0, 20, 0], [24, 30, 0], [60, 20, 0], [60, 0, 0], [36, -10, 0]]
-write_obj("hexagon.obj", hexv, [[0, 1, 2, 3, 4, 5]])
-P["hexagon_twist"] = {
-    "title": "2. 육각형 패널 비틀기 (MERLIN2 PolygonTest, 호장법)",
-    "file": "hexagon.obj",
-    "note": "MERLIN2 PolygonTest 와 같은 조건: 마일라 E 5 GPa, ν 0.35, t 0.127. 5번 점에 -z 1 N, 호장법(MGDCM). 5번 점 z 변위 12 mm 에서 정지.",
-    "prompts": ["5번 점 변위-힘 그래프", "해석 실행"],
-    "ops": [
-        {"op": "set_material", "E": 5000, "nu": 0.35, "thickness": 0.127},
-        {"op": "add_bc", "select": {"nodes": [0]}, "type": "fixed"},
-        {"op": "add_bc", "select": {"nodes": [1]}, "dofs": [1, 3]},
-        {"op": "add_bc", "select": {"nodes": [3]}, "dofs": [3]},
-        {"op": "add_load", "type": "force", "select": {"nodes": [4]}, "vector": [0, 0, -1]},
-        {"op": "set_step", "type": "arclength", "increments": 100, "lambda0": 1e-5, "lam_max": None, "stop": [{"node": 4, "dir": 2, "value": 12}]},
-    ],
-}
-
 V, F = kresling()
 write_obj("kresling.obj", V, F)
 P["kresling_cycle"] = {
@@ -264,9 +247,6 @@ EN = {
     "miura_fold": ("1. Miura 3x3 folding (prescribed displacement, N5B8 auto stiffness)",
                    "x min edge constrained in x, one node fully fixed, x max edge pushed -15 mm in x to fold. MERLIN2 displacement loading (damped Newton).",
                    ["move x max edge by -15 mm in x", "node 1 force-displacement plot", "fold energy plot", "run"]),
-    "hexagon_twist": ("2. Hexagonal panel twist (MERLIN2 PolygonTest, arc-length)",
-                      "Same as MERLIN2 PolygonTest: Mylar E 5 GPa, ν 0.35, t 0.127. Node 5 loaded with -z 1 N, arc-length (MGDCM). Stops at 12 mm z displacement of node 5.",
-                      ["node 5 force-displacement plot", "run"]),
     "kresling_cycle": ("3. Single Kresling, cyclic compression (plastic hinges, Tang 2026)",
                        "Bottom ring fixed, top ring pushed -12 mm in z and returned, 3 cycles. Aluminum, thickness 0.3, elasto-plastic fold hinges (yield moment 0.05 N·mm/mm per length, hardening 0.05, calibrated along creases as in Tang 2026).",
                        ["run", "energy plot", "node 7 force-displacement plot"]),
@@ -301,7 +281,7 @@ for k, (t, n, pr) in EN.items():
 
 GROUPS = [
     ("기본 접기 (정적, MERLIN2 대조)", "Basic folding (static, checked against MERLIN2)",
-     ["simple_fold", "miura_fold", "hexagon_twist"]),
+     ["simple_fold", "miura_fold"]),
     ("하중·경계 조건", "Loads and boundary conditions",
      ["pressure_sheet", "miura_symmetry"]),
     ("강체 접힘 (기구 해석)", "Rigid folding (kinematics)",

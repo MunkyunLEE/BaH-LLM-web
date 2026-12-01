@@ -143,93 +143,8 @@
   "group": "1. 기본 접기 (정적, MERLIN2 대조)",
   "group_en": "1. Basic folding (static, checked against MERLIN2)"
  },
- "hexagon_twist": {
-  "title": "3. 육각형 패널 비틀기 (MERLIN2 PolygonTest, 호장법)",
-  "file": "hexagon.obj",
-  "note": "MERLIN2 PolygonTest 와 같은 조건: 마일라 E 5 GPa, ν 0.35, t 0.127. 5번 점에 -z 1 N, 호장법(MGDCM). 5번 점 z 변위 12 mm 에서 정지.",
-  "prompts": [
-   "5번 점 변위-힘 그래프",
-   "해석 실행"
-  ],
-  "ops": [
-   {
-    "op": "set_material",
-    "E": 5000,
-    "nu": 0.35,
-    "thickness": 0.127
-   },
-   {
-    "op": "add_bc",
-    "select": {
-     "nodes": [
-      0
-     ]
-    },
-    "type": "fixed"
-   },
-   {
-    "op": "add_bc",
-    "select": {
-     "nodes": [
-      1
-     ]
-    },
-    "dofs": [
-     1,
-     3
-    ]
-   },
-   {
-    "op": "add_bc",
-    "select": {
-     "nodes": [
-      3
-     ]
-    },
-    "dofs": [
-     3
-    ]
-   },
-   {
-    "op": "add_load",
-    "type": "force",
-    "select": {
-     "nodes": [
-      4
-     ]
-    },
-    "vector": [
-     0,
-     0,
-     -1
-    ]
-   },
-   {
-    "op": "set_step",
-    "type": "arclength",
-    "increments": 100,
-    "lambda0": 1e-05,
-    "lam_max": null,
-    "stop": [
-     {
-      "node": 4,
-      "dir": 2,
-      "value": 12
-     }
-    ]
-   }
-  ],
-  "title_en": "3. Hexagonal panel twist (MERLIN2 PolygonTest, arc-length)",
-  "note_en": "Same as MERLIN2 PolygonTest: Mylar E 5 GPa, ν 0.35, t 0.127. Node 5 loaded with -z 1 N, arc-length (MGDCM). Stops at 12 mm z displacement of node 5.",
-  "prompts_en": [
-   "node 5 force-displacement plot",
-   "run"
-  ],
-  "group": "1. 기본 접기 (정적, MERLIN2 대조)",
-  "group_en": "1. Basic folding (static, checked against MERLIN2)"
- },
  "pressure_sheet": {
-  "title": "4. 주름진 판에 압력 (Local 법선 하중, 호장법)",
+  "title": "3. 주름진 판에 압력 (Local 법선 하중, 호장법)",
   "file": "corrugated.obj",
   "note": "x 방향 주름 판 (l 선 = 접힘). x 양 끝 변 고정, 전체 면에 0.0005 MPa 압력을 면 법선 방향(Local)으로. 화살표 방향은 면 꼭짓점 순서로 정해지고 '방향 뒤집기'로 바꿀 수 있습니다.",
   "prompts": [
@@ -279,7 +194,7 @@
     "increments": 60
    }
   ],
-  "title_en": "4. Pressure on a corrugated sheet (Local normal load, arc-length)",
+  "title_en": "3. Pressure on a corrugated sheet (Local normal load, arc-length)",
   "note_en": "Corrugated sheet in x (l lines = folds). Both x ends fixed, 0.0005 MPa pressure on all faces along the face normal (Local). Arrow direction follows the face vertex order and can be changed with 'Flip direction'.",
   "prompts_en": [
    "ld1 x2",
@@ -290,7 +205,7 @@
   "group_en": "2. Loads and boundary conditions"
  },
  "miura_symmetry": {
-  "title": "5. 미우라 반 모델 + x 대칭면 (미러 조건)",
+  "title": "4. 미우라 반 모델 + x 대칭면 (미러 조건)",
   "file": "miura_half.obj",
   "note": "전체 6x4 미우라의 왼쪽 반만 모델링하고 x 최대 변을 대칭면으로 둡니다. x 최소 변 고정, 대칭면 위 맨 위 점을 아래로 4 mm. 대칭 표시를 켜면 나머지 반을 비춰 그립니다.",
   "prompts": [
@@ -337,7 +252,7 @@
     "increments": 40
    }
   ],
-  "title_en": "5. Half Miura + x symmetry plane (mirror condition)",
+  "title_en": "4. Half Miura + x symmetry plane (mirror condition)",
   "note_en": "Only the left half of a 6x4 Miura is modelled; the x max edge is the symmetry plane. x min edge fixed, the top node on the plane pushed 4 mm down. Turn on mirror display to draw the other half.",
   "prompts_en": [
    "hide mirror",
@@ -347,7 +262,7 @@
   "group_en": "2. Loads and boundary conditions"
  },
  "miura_kinematic": {
-  "title": "6. 미우라 강체 접힘 기구 해석",
+  "title": "5. 미우라 강체 접힘 기구 해석",
   "file": "miura_kin.obj",
   "note": "패널 강체 가정. 구동 주름 하나를 목표 이면각으로 돌려 접힘 경로를 계산합니다 (기구 자유도 1).",
   "prompts": [
@@ -378,7 +293,7 @@
     "increments": 60
    }
   ],
-  "title_en": "6. Miura rigid folding (kinematic analysis)",
+  "title_en": "5. Miura rigid folding (kinematic analysis)",
   "note_en": "Rigid panels. One driver crease is rotated to a target dihedral angle to trace the folding path (1 mechanism).",
   "prompts_en": [
    "run",
@@ -388,7 +303,7 @@
   "group_en": "3. Rigid folding (kinematics)"
  },
  "miura_modal": {
-  "title": "7. 미우라 자유-자유 모달 (질량 포함)",
+  "title": "6. 미우라 자유-자유 모달 (질량 포함)",
   "file": "miura_flat.obj",
   "note": "구속 없이 고유진동 해석. 강체 모드 6개 다음에 접힘 모드가 나옵니다 (Filipov 2017 그림 11 의 경향).",
   "prompts": [
@@ -409,7 +324,7 @@
     "modes": 10
    }
   ],
-  "title_en": "7. Miura free-free modal (with mass)",
+  "title_en": "6. Miura free-free modal (with mass)",
   "note_en": "Eigen analysis without supports. Six rigid-body modes come first, then folding modes (trend of Filipov 2017 Fig. 11).",
   "prompts_en": [
    "run",
@@ -419,7 +334,7 @@
   "group_en": "4. Vibration (modal)"
  },
  "kresling_cycle": {
-  "title": "8. 크레슬링 1단 반복 압축 (소성 힌지, Tang 2026)",
+  "title": "7. 크레슬링 1단 반복 압축 (소성 힌지, Tang 2026)",
   "file": "kresling.obj",
   "note": "아래 링 고정, 위 링을 z 방향으로 -12 mm 눌렀다 되돌리기 3회. 알루미늄 두께 0.3, 접힘 힌지 탄소성 (길이당 항복 모멘트 0.05 N·mm/mm, 경화 0.05, Tang 2026 처럼 주름선을 따로 보정한 값).",
   "prompts": [
@@ -471,7 +386,7 @@
     "increments": 60
    }
   ],
-  "title_en": "8. Single Kresling, cyclic compression (plastic hinges, Tang 2026)",
+  "title_en": "7. Single Kresling, cyclic compression (plastic hinges, Tang 2026)",
   "note_en": "Bottom ring fixed, top ring pushed -12 mm in z and returned, 3 cycles. Aluminum, thickness 0.3, elasto-plastic fold hinges (yield moment 0.05 N·mm/mm per length, hardening 0.05, calibrated along creases as in Tang 2026).",
   "prompts_en": [
    "run",
@@ -482,7 +397,7 @@
   "group_en": "5. Plasticity and cyclic loading"
  },
  "miura_plastic": {
-  "title": "9. 미우라 3x3 반복 압축 (4변형 메쉬, 소성 힌지 PEEQ)",
+  "title": "8. 미우라 3x3 반복 압축 (4변형 메쉬, 소성 힌지 PEEQ)",
   "file": "miura_3x3.obj",
   "note": "4변형 패널(N5B8) 미우라를 x 방향으로 -15 mm 접었다 되돌리기 2회. 알루미늄 두께 0.3, 접힘·휨 힌지 탄소성 (길이당 항복 모멘트 0.05 N·mm/mm, 경화 0.05). 컨투어 '접힘 주름 누적 소성 회전' 으로 소성이 쌓이는 주름을 봅니다.",
   "prompts": [
@@ -560,7 +475,7 @@
     "increments": 80
    }
   ],
-  "title_en": "9. Miura 3x3 cyclic compression (quad mesh, plastic hinges, PEEQ)",
+  "title_en": "8. Miura 3x3 cyclic compression (quad mesh, plastic hinges, PEEQ)",
   "note_en": "Quad-panel (N5B8) Miura folded by -15 mm in x and returned, 2 cycles. Aluminum, thickness 0.3, elasto-plastic fold and bend hinges (yield moment 0.05 N·mm/mm per length, hardening 0.05). Use the contour 'Fold crease accumulated plastic rotation' to see where plasticity builds up.",
   "prompts_en": [
    "run",
@@ -571,7 +486,7 @@
   "group_en": "5. Plasticity and cyclic loading"
  },
  "flap_contact": {
-  "title": "10. 날개 판이 바닥 판 위로 접히며 접촉 (기하 접촉, 호장법)",
+  "title": "9. 날개 판이 바닥 판 위로 접히며 접촉 (기하 접촉, 호장법)",
   "file": "flap_contact.obj",
   "note": "바닥 판 네 꼭짓점 고정, 45° 로 선 날개 판 끝 변(5, 6번 점)에 아래로 힘. 접촉 간격 0.5 mm 로 날개가 바닥을 뚫지 않고 멈춥니다. 닿은 뒤에는 강성이 커져 MGDCM 하중 계수가 크게 뜁니다.",
   "prompts": [
@@ -627,7 +542,7 @@
     "lam_max": 2
    }
   ],
-  "title_en": "10. Flap folding onto a base plate (geometric contact, arc-length)",
+  "title_en": "9. Flap folding onto a base plate (geometric contact, arc-length)",
   "note_en": "Four corners of the base plate fixed, downward force on the free edge (nodes 5, 6) of a flap standing at 45°. With a 0.5 mm contact gap the flap stops without passing through the plate. After contact the stiffness rises, so the MGDCM load factor jumps.",
   "prompts_en": [
    "contact energy plot",
@@ -638,7 +553,7 @@
   "group_en": "6. Contact"
  },
  "kirigami_slit": {
-  "title": "11. 키리가미 슬릿 판 인장 (Khawale 2026 강성, 자름)",
+  "title": "10. 키리가미 슬릿 판 인장 (Khawale 2026 강성, 자름)",
   "file": "kirigami_slit.obj",
   "note": "내부 엣지는 모두 '휨', 가운데 슬릿 4칸은 '자름', 삼각형 메쉬 강성은 Khawale (F_s 0.85, F_B 0.125). x 최소 변 고정, x 최대 변을 x 방향으로 6 mm 당깁니다. 초기 결함 0.01 mm.",
   "prompts": [
@@ -727,7 +642,7 @@
     "imperfection": 0.01
    }
   ],
-  "title_en": "11. Kirigami slit sheet in tension (Khawale 2026 stiffness, cuts)",
+  "title_en": "10. Kirigami slit sheet in tension (Khawale 2026 stiffness, cuts)",
   "note_en": "All interior edges 'bend', four middle slits 'cut', triangle mesh stiffness by Khawale (F_s 0.85, F_B 0.125). x min edge fixed, x max edge pulled 6 mm in x. Initial imperfection 0.01 mm.",
   "prompts_en": [
    "run",
