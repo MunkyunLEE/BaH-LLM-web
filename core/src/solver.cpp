@@ -909,3 +909,477 @@ std::string Analysis::kinematics(int& mech, int& selfStress, int& rank, std::vec
 }
 
 }
+
+namespace bh {
+
+static Mat3 skew(const Vec3& v) {
+    Mat3 K;
+    K << 0, -v[2], v[1], v[2], 0, -v[0], -v[1], v[0], 0;
+    return K;
+}
+
+static Mat3 expRot(const Vec3& w) {
+    double th = w.norm();
+    if (th < 1e-14) return Mat3::Identity();
+    Mat3 K = skew(w / th);
+    return Mat3::Identity() + std::sin(th) * K + (1 - std::cos(th)) * K * K;
+}
+
+static bool kabschProper(const std::vector<Vec3>& P, const std::vector<Vec3>& Q, Mat3& R, Vec3& c, double& rms) {
+    int n = (int)P.size();
+    if (n < 3) return false;
+    Vec3 cp = Vec3::Zero(), cq = Vec3::Zero();
+    for (int i = 0; i < n; i++) cp += P[i], cq += Q[i];
+    cp /= n;
+    cq /= n;
+    Mat3 H = Mat3::Zero();
+    for (int i = 0; i < n; i++) H += (P[i] - cp) * (Q[i] - cq).transpose();
+    Eigen::JacobiSVD<Mat3> svd(H, Eigen::ComputeFullU | Eigen::ComputeFullV);
+    Mat3 D = Mat3::Identity();
+    D(2, 2) = (svd.matrixV() * svd.matrixU().transpose()).determinant() < 0 ? -1 : 1;
+    R = svd.matrixV() * D * svd.matrixU().transpose();
+    c = cq - R * cp;
+    double s = 0;
+    for (int i = 0; i < n; i++) s += (R * P[i] + c - Q[i]).squaredNorm();
+    rms = std::sqrt(s / n);
+    return true;
+}
+
+Analysis::CellOut Analysis::cellDof(const std::vector<Vec3>& userVec) const {
+    CellOut out;
+    int N = (int)m.X.rows(), nd = m.ndof();
+    std::vector<char> isCtr(N, 0);
+    for (int c : m.panelCtr)
+        if (c >= 0) isCtr[c] = 1;
+    std::vector<int> V;
+    for (int i = 0; i < N; i++)
+        if (!isCtr[i]) V.push_back(i);
+    std::vector<std::vector<std::pair<int, int>>> adj(N);
+    std::set<std::pair<int, int>> seen;
+    for (auto& f : m.panels)
+        for (size_t k = 0; k < f.size(); k++) {
+            int a = f[k], b = f[(k + 1) % f.size()];
+            auto e = std::minmax(a, b);
+            if (seen.count(e)) continue;
+            seen.insert(e);
+            int h = hingeOfEdge(a, b);
+            int ty = h < 0 ? 2 : (m.hinges[h].kind == FOLD ? 0 : 1);
+            adj[a].push_back({b, ty});
+            adj[b].push_back({a, ty});
+        }
+    std::vector<double> lens;
+    for (auto& e : seen) lens.push_back((m.X.row(e.first) - m.X.row(e.second)).norm());
+    if (lens.empty()) {
+        out.why = "no_panels";
+        return out;
+    }
+    std::nth_element(lens.begin(), lens.begin() + lens.size() / 2, lens.end());
+    double Lm = lens[lens.size() / 2], tol = 0.03 * Lm;
+    auto P = [&](int i) { return Vec3(m.X.row(i).transpose()); };
+    VecX ang0 = hingeAngles(VecX::Zero(nd));
+    bool flat = true;
+    for (size_t i = 0; i < m.hinges.size(); i++)
+        if (m.hinges[i].kind == FOLD && std::abs(std::abs(ang0[i]) - PI) > 2e-3) flat = false;
+    out.flat = flat;
+    std::vector<int> bnd(N, 0);
+    for (int i : V)
+        for (auto& e : adj[i])
+            if (e.second == 2) bnd[i] = 1;
+    auto nearest = [&](const Vec3& x, double& d) {
+        int best = -1;
+        d = 1e300;
+        for (int j : V) {
+            double dd = (P(j) - x).norm();
+            if (dd < d) d = dd, best = j;
+        }
+        return best;
+    };
+    auto applyMatch = [&](const Mat3& R, const Vec3& c, std::vector<std::pair<int, int>>* pr) {
+        int hit = 0;
+        for (int p : V) {
+            double d;
+            int q = nearest(R * P(p) + c, d);
+            if (d < tol && q != p) {
+                if (adj[p].size() != adj[q].size() && !bnd[p] && !bnd[q]) continue;
+                hit++;
+                if (pr) pr->push_back({p, q});
+            }
+        }
+        return hit;
+    };
+    std::vector<CellGen> cands;
+    std::vector<Vec3> disp;
+    if (!userVec.empty()) {
+        for (auto& v : userVec) {
+            CellGen g{Mat3::Identity(), v};
+            cands.push_back(g);
+        }
+    } else {
+        std::vector<int> depth(N, -1);
+        std::vector<int> qu;
+        for (int i : V)
+            if (bnd[i]) depth[i] = 0, qu.push_back(i);
+        for (size_t h = 0; h < qu.size(); h++)
+            for (auto& e : adj[qu[h]])
+                if (depth[e.first] < 0) depth[e.first] = depth[qu[h]] + 1, qu.push_back(e.first);
+        Vec3 cen = Vec3::Zero();
+        for (int i : V) cen += P(i);
+        cen /= V.size();
+        int p0 = -1, bdp = -1;
+        double bd = 1e300;
+        for (int i : V) {
+            if (bnd[i]) continue;
+            double dc = (P(i) - cen).norm();
+            if (depth[i] > bdp || (depth[i] == bdp && dc < bd)) bdp = depth[i], bd = dc, p0 = i;
+        }
+        if (p0 < 0) {
+            out.why = "no_interior";
+            return out;
+        }
+        auto star = [&](int p, std::vector<int>& nb, std::vector<int>& ty) {
+            std::map<int, int> succ, pred;
+            for (auto& f : m.panels) {
+                auto it = std::find(f.begin(), f.end(), p);
+                if (it == f.end()) continue;
+                int k = (int)(it - f.begin()), s = (int)f.size();
+                int a = f[(k + 1) % s], b = f[(k - 1 + s) % s];
+                succ[a] = b;
+                pred[b] = a;
+            }
+            int start = adj[p].empty() ? -1 : adj[p][0].first;
+            for (auto& e : succ)
+                if (!pred.count(e.first)) start = e.first;
+            nb.clear();
+            ty.clear();
+            int cur = start;
+            for (size_t guard = 0; guard <= adj[p].size() && cur >= 0; guard++) {
+                if (std::find(nb.begin(), nb.end(), cur) != nb.end()) break;
+                nb.push_back(cur);
+                int t = 2;
+                for (auto& e : adj[p])
+                    if (e.first == cur) t = e.second;
+                ty.push_back(t);
+                auto it = succ.find(cur);
+                cur = it == succ.end() ? -1 : it->second;
+            }
+        };
+        auto pnorm = [&](int p) {
+            Vec3 n = Vec3::Zero();
+            for (auto& f : m.panels) {
+                if (std::find(f.begin(), f.end(), p) == f.end()) continue;
+                Vec3 nf = Vec3::Zero();
+                for (size_t k = 0; k < f.size(); k++) nf += P(f[k]).cross(P(f[(k + 1) % f.size()]));
+                n += nf.normalized();
+            }
+            return Vec3(n.normalized());
+        };
+        std::vector<int> nb0, ty0;
+        star(p0, nb0, ty0);
+        int deg = (int)nb0.size();
+        for (int q : V) {
+            if (q == p0 || bnd[q] || (int)adj[q].size() != deg) continue;
+            std::vector<int> nb1, ty1;
+            star(q, nb1, ty1);
+            if ((int)nb1.size() != deg) continue;
+            for (int s = 0; s < deg; s++) {
+                bool ok = true;
+                for (int i = 0; i < deg && ok; i++)
+                    if (ty0[i] != ty1[(i + s) % deg]) ok = false;
+                if (!ok) continue;
+                std::vector<Vec3> A{P(p0)}, B{P(q)};
+                for (int i = 0; i < deg; i++) A.push_back(P(nb0[i])), B.push_back(P(nb1[(i + s) % deg]));
+                Mat3 R;
+                Vec3 c;
+                double rms;
+                kabschProper(A, B, R, c, rms);
+                if (rms > tol) continue;
+                if ((R * pnorm(p0)).dot(pnorm(q)) < 0.5) continue;
+                bool dup = false;
+                for (auto& g : cands)
+                    if ((g.R - R).norm() < 1e-3 && (g.c - c).norm() < tol) dup = true;
+                if (dup) continue;
+                int hit = applyMatch(R, c, nullptr);
+                if (hit < std::max(6, (int)(0.3 * V.size()))) continue;
+                std::vector<std::pair<int, int>> pr;
+                applyMatch(R, c, &pr);
+                bool angOk = true;
+                std::map<int, int> mp(pr.begin(), pr.end());
+                for (size_t h = 0; h < m.hinges.size() && angOk; h++) {
+                    if (m.hinges[h].kind != FOLD) continue;
+                    int mm[4];
+                    bool all = true;
+                    for (int k = 0; k < 4 && all; k++) {
+                        auto it = mp.find(m.hinges[h].n[k]);
+                        if (it == mp.end()) all = false;
+                        else mm[k] = it->second;
+                    }
+                    if (!all) continue;
+                    double d = dihedral(P(mm[0]), P(mm[1]), P(mm[2]), P(mm[3])) - ang0[h];
+                    d -= 2 * PI * std::round(d / (2 * PI));
+                    if (std::abs(d) > 1e-2) angOk = false;
+                }
+                if (!angOk) continue;
+                cands.push_back({R, c});
+            }
+        }
+        std::sort(cands.begin(), cands.end(), [&](const CellGen& a, const CellGen& b) {
+            return (a.R * P(p0) + a.c - P(p0)).norm() < (b.R * P(p0) + b.c - P(p0)).norm();
+        });
+        double ext = 0;
+        {
+            Vec3 lo = P(V[0]), hi = P(V[0]);
+            for (int i : V) lo = lo.cwiseMin(P(i)), hi = hi.cwiseMax(P(i));
+            ext = (hi - lo).norm();
+        }
+        std::vector<CellGen> pick;
+        for (auto& g : cands) {
+            Vec3 d = g.R * P(p0) + g.c - P(p0);
+            if (d.norm() < tol) continue;
+            Eigen::AngleAxisd aa(g.R);
+            if (aa.angle() > PI - 1e-2) continue;
+            if (aa.angle() > 1e-2) {
+                Vec3 u = aa.axis();
+                Mat3 Q = Mat3::Identity() - u * u.transpose();
+                Vec3 cperp = Q * g.c;
+                Vec3 a0 = (Mat3::Identity() - g.R + u * u.transpose()).colPivHouseholderQr().solve(cperp);
+                double dmin = 1e300;
+                int imin = -1;
+                for (int i : V) {
+                    double dd = (Q * (P(i) - a0)).norm();
+                    if (dd < dmin) dmin = dd, imin = i;
+                }
+                Vec3 nrm = Vec3::Zero();
+                for (auto& f : m.panels) {
+                    auto it = std::find(f.begin(), f.end(), imin);
+                    if (it == f.end()) continue;
+                    Vec3 nf = Vec3::Zero();
+                    for (size_t k = 0; k < f.size(); k++) nf += P(f[k]).cross(P(f[(k + 1) % f.size()]));
+                    nrm += nf.normalized();
+                }
+                if (nrm.norm() > 1e-12 && dmin < 0.5 * ext && std::abs(u.dot(nrm.normalized())) > 0.6) continue;
+            }
+            bool power = false;
+            for (auto& h : pick) {
+                Vec3 y = P(p0);
+                for (int n = 1; n <= 4 && !power; n++) {
+                    y = h.R * y + h.c;
+                    if ((y - (g.R * P(p0) + g.c)).norm() < tol) power = true;
+                    Mat3 Ri = h.R.transpose();
+                    Vec3 yi = P(p0);
+                    for (int q = 0; q < n; q++) yi = Ri * (yi - h.c);
+                    if ((yi - (g.R * P(p0) + g.c)).norm() < tol) power = true;
+                }
+            }
+            if (power) continue;
+            bool indep = true;
+            for (auto& h : pick) {
+                Vec3 e = h.R * P(p0) + h.c - P(p0);
+                if (d.cross(e).norm() < 0.2 * d.norm() * e.norm()) indep = false;
+            }
+            if (indep) pick.push_back(g);
+            if (pick.size() == 2) break;
+        }
+        cands = pick;
+    }
+    if (cands.empty()) {
+        out.why = "no_period";
+        return out;
+    }
+    std::vector<std::array<int, 3>> pairs;
+    for (size_t k = 0; k < cands.size(); k++) {
+        std::vector<std::pair<int, int>> pr;
+        applyMatch(cands[k].R, cands[k].c, &pr);
+        for (auto& q : pr) pairs.push_back({(int)k, q.first, q.second});
+    }
+    out.found = true;
+    out.pairs = (int)pairs.size();
+    int ng = (int)cands.size();
+    for (int k = 0; k < ng; k++) {
+        std::vector<Vec3> A, B;
+        for (auto& pq : pairs)
+            if (pq[0] == k) A.push_back(P(pq[1])), B.push_back(P(pq[2]));
+        double rr;
+        kabschProper(A, B, cands[k].R, cands[k].c, rr);
+        if (Eigen::AngleAxisd(cands[k].R).angle() < 2e-3) {
+            cands[k].R.setIdentity();
+            Vec3 c = Vec3::Zero();
+            for (size_t i = 0; i < A.size(); i++) c += B[i] - A[i];
+            cands[k].c = c / (double)A.size();
+        }
+    }
+    Model mc = m;
+    {
+        std::vector<std::vector<std::array<int, 3>>> pg(N);
+        for (auto& pq : pairs) {
+            pg[pq[1]].push_back({pq[0], pq[2], 1});
+            pg[pq[2]].push_back({pq[0], pq[1], -1});
+        }
+        std::vector<int> dep(N, 0);
+        {
+            std::vector<int> qq;
+            std::vector<int> dd(N, -1);
+            for (int i : V)
+                if (bnd[i]) dd[i] = 0, qq.push_back(i);
+            for (size_t h = 0; h < qq.size(); h++)
+                for (auto& e : adj[qq[h]])
+                    if (dd[e.first] < 0) dd[e.first] = dd[qq[h]] + 1, qq.push_back(e.first);
+            for (int i = 0; i < N; i++) dep[i] = dd[i];
+        }
+        std::vector<char> done(N, 0);
+        double moved = 0;
+        std::vector<int> order(V.begin(), V.end());
+        std::sort(order.begin(), order.end(), [&](int a, int b) { return dep[a] > dep[b]; });
+        for (int r0 : order) {
+            if (done[r0]) continue;
+            done[r0] = 1;
+            std::vector<int> qq{r0};
+            for (size_t h = 0; h < qq.size(); h++) {
+                int p = qq[h];
+                Vec3 xp = mc.X.row(p).transpose();
+                for (auto& e : pg[p]) {
+                    int q = e[1];
+                    if (done[q]) continue;
+                    done[q] = 1;
+                    const CellGen& g = cands[e[0]];
+                    Vec3 xq = e[2] > 0 ? Vec3(g.R * xp + g.c) : Vec3(g.R.transpose() * (xp - g.c));
+                    moved = std::max(moved, (xq - P(q)).norm());
+                    mc.X.row(q) = xq.transpose();
+                    qq.push_back(q);
+                }
+            }
+        }
+        for (size_t pi = 0; pi < m.panels.size(); pi++) {
+            int c = m.panelCtr[pi];
+            if (c < 0) continue;
+            const auto& f = m.panels[pi];
+            MatX Aw(4, f.size());
+            for (size_t k = 0; k < f.size(); k++) Aw.block<3, 1>(0, k) = P(f[k]), Aw(3, k) = 1;
+            Eigen::Vector4d bw;
+            bw << P(c), 1;
+            VecX w = Aw.completeOrthogonalDecomposition().solve(bw);
+            Vec3 xc = Vec3::Zero();
+            for (size_t k = 0; k < f.size(); k++) xc += w[k] * Vec3(mc.X.row(f[k]).transpose());
+            mc.X.row(c) = xc.transpose();
+        }
+        for (size_t e = 0; e < mc.bars.size(); e++) mc.L[e] = (mc.X.row(mc.bars[e][1]) - mc.X.row(mc.bars[e][0])).norm();
+        for (auto& h : mc.hinges) h.th0 = dihedral(mc.X.row(h.n[0]), mc.X.row(h.n[1]), mc.X.row(h.n[2]), mc.X.row(h.n[3]));
+        out.moved = moved;
+        if (moved > 0.05 * Lm) {
+            out.found = false;
+            out.why = "not_symmetric";
+            return out;
+        }
+    }
+    out.gens = cands;
+    std::vector<int> fr;
+    for (int i = 0; i < nd; i++) fr.push_back(i);
+    int rig = 6;
+    auto build = [&](const VecX& x, const std::vector<CellGen>& G, bool rotFree, VecX& r, MatX& J) {
+        VecX g;
+        MatX Jm;
+        constraints(mc, x, true, g, Jm, nullptr);
+        MatX Xc = current(mc, x);
+        int per = rotFree ? 6 : 3, nc = (int)fr.size() + per * ng;
+        int rows = (int)g.size() + 3 * (int)pairs.size();
+        r.resize(rows);
+        J = MatX::Zero(rows, nc);
+        r.head(g.size()) = g;
+        for (size_t c = 0; c < fr.size(); c++) J.block(0, c, g.size(), 1) = Jm.col(fr[c]);
+        std::vector<int> col(nd, -1);
+        for (size_t c = 0; c < fr.size(); c++) col[fr[c]] = (int)c;
+        int row = (int)g.size();
+        for (auto& pq : pairs) {
+            int k = pq[0], p = pq[1], q = pq[2];
+            Vec3 xp = Xc.row(p).transpose(), xq = Xc.row(q).transpose(), Rx = G[k].R * xp;
+            r.segment<3>(row) = xq - Rx - G[k].c;
+            for (int a = 0; a < 3; a++) {
+                if (col[3 * q + a] >= 0) J(row + a, col[3 * q + a]) += 1;
+                for (int b = 0; b < 3; b++)
+                    if (col[3 * p + b] >= 0) J(row + a, col[3 * p + b]) -= G[k].R(a, b);
+            }
+            int o = (int)fr.size() + per * k;
+            if (rotFree) {
+                J.block<3, 3>(row, o) = skew(Rx);
+                J.block<3, 3>(row, o + 3) = -Mat3::Identity();
+            } else {
+                J.block<3, 3>(row, o) = -Mat3::Identity();
+            }
+            row += 3;
+        }
+    };
+    VecX x = VecX::Zero(nd), r;
+    MatX J;
+    std::vector<CellGen> G = cands;
+    bool pureTrans = true;
+    for (auto& g : G)
+        if ((g.R - Mat3::Identity()).norm() > 1e-6) pureTrans = false;
+    for (int it = 0; it < 80; it++) {
+        build(x, G, true, r, J);
+        double r0 = r.cwiseAbs().maxCoeff();
+        if (r0 < 1e-10 * Lm) break;
+        VecX dz = J.completeOrthogonalDecomposition().solve(-r);
+        if (!dz.allFinite()) break;
+        double lam = 1.0;
+        bool acc = false;
+        while (lam > 1e-6) {
+            VecX x2 = x;
+            std::vector<CellGen> G2 = G;
+            for (size_t c = 0; c < fr.size(); c++) x2[fr[c]] += lam * dz[c];
+            for (int k = 0; k < ng; k++) {
+                int o = (int)fr.size() + 6 * k;
+                G2[k].R = expRot(lam * dz.segment<3>(o)) * G2[k].R;
+                G2[k].c += lam * dz.segment<3>(o + 3);
+            }
+            VecX r2;
+            MatX J2;
+            build(x2, G2, true, r2, J2);
+            if (r2.cwiseAbs().maxCoeff() < r0) {
+                x = x2;
+                G = G2;
+                acc = true;
+                break;
+            }
+            lam *= 0.5;
+        }
+        if (!acc) break;
+    }
+    build(x, G, true, r, J);
+    out.residual = r.cwiseAbs().maxCoeff();
+    double mv2 = 0;
+    for (int i = 0; i < N; i++) mv2 = std::max(mv2, x.segment<3>(3 * i).norm());
+    out.moved = std::max(out.moved, mv2);
+    if (out.residual > 1e-6 * Lm) {
+        out.found = false;
+        out.why = "not_symmetric";
+        return out;
+    }
+    auto rankOf = [&](const MatX& A0, int& rk) {
+        MatX A = A0;
+        for (int c = 0; c < A.cols(); c++) {
+            double nc = A.col(c).norm();
+            if (nc > 0) A.col(c) /= nc;
+        }
+        VecX sv = Eigen::BDCSVD<MatX>(A).singularValues();
+        double t = 1e-6 * (sv.size() ? sv.maxCoeff() : 1.0);
+        rk = 0;
+        for (int i = 0; i < sv.size(); i++)
+            if (sv[i] > t) rk++;
+    };
+    int rk;
+    rankOf(J, rk);
+    out.rank = rk;
+    out.cols = (int)J.cols();
+    out.dof = std::max((int)J.cols() - rk - rig, 0);
+    out.selfStress = (int)J.rows() - rk;
+    if (pureTrans) {
+        MatX Jt;
+        build(x, G, false, r, Jt);
+        int rt;
+        rankOf(Jt, rt);
+        out.dofTrans = std::max((int)Jt.cols() - rt - rig, 0);
+    }
+    out.gens = G;
+    return out;
+}
+
+}

@@ -281,6 +281,59 @@ function edgeName(k) {
   return `${a + 1}-${b + 1}`;
 }
 
+const N1 = NUM.replace('(', '(?:');
+const VEC_RE = new RegExp('\\(\\s*(' + N1 + ')\\s*,\\s*(' + N1 + ')(?:\\s*,\\s*(' + N1 + '))?\\s*\\)', 'g');
+
+function cellVectors(t) {
+  if (!new RegExp(V.CELLVEC).test(t)) return [];
+  return [...t.matchAll(VEC_RE)].map((m) => [+m[1], +m[2], m[3] !== undefined ? +m[3] : 0]);
+}
+
+function parseCell(c, ctx) {
+  const vecRe = VEC_RE;
+  const hasCell = c.has(V.CELL);
+  const onlyVec = ctx.cellVecs && ctx.cellVecs.length && c.w.replace(vecRe, '').replace(/[\s,]|와|과|및|그리고|and/g, '') === '';
+  if (onlyVec) {
+    c.w = '';
+    return { ops: [], msgs: [] };
+  }
+  const hasVecWord = c.has(V.CELLVEC);
+  if (!hasCell && !hasVecWord) return null;
+  if (ctx.cellDone) {
+    c.w = c.w.replace(vecRe, ' ');
+    c.takeall(V.CELLVEC);
+    c.takeall(V.CELL);
+    c.takeall('자유도|해석|으로|로|를|을|은|는|와|과|및|그리고|,|and|with|of|the|is|are|dof|analysis');
+    return { ops: [], msgs: [] };
+  }
+  const vecs = ctx.cellVecs || [];
+  if (!hasCell && !vecs.length) return null;
+  if (hasCell && c.has(V.OFF) && !vecs.length) {
+    c.takeall(V.CELL);
+    c.takeall(V.OFF);
+    c.takeall('자유도|해석|기능|옵션|은|는|을|를|dof|analysis|option|the');
+    return { ops: [{ op: 'set_bh', cell: false, cell_vectors: null }], msgs: [tl('단위 셀 자유도 계산을 끕니다')] };
+  }
+  if (vecs.length) {
+    if (vecs.length > 2) return { ops: [], msgs: [tl('반복 벡터는 한두 개만 줄 수 있습니다')] };
+    c.w = c.w.replace(vecRe, ' ');
+    c.takeall(V.CELLVEC);
+    c.takeall(V.CELL);
+    c.takeall('자유도|해석|으로|로|를|을|은|는|와|과|및|그리고|,|and|with|of|the|is|are');
+    return { ops: [{ op: 'set_bh', cell: true, cell_vectors: vecs }], msgs: [tl('단위 셀 자유도: 반복 벡터 {v} 로 셀을 정해 계산합니다', { v: vecs.map((q) => '(' + q.filter((x, i) => i < 2 || x).join(', ') + ')').join(', ') })] };
+  }
+  c.takeall(V.CELL);
+  const ops = [{ op: 'set_bh', cell: true, cell_vectors: null }];
+  const msgs = [tl('단위 셀 자유도: 전개도의 반복 단위를 찾아, 모든 셀이 똑같이 접히는 균일 모드의 자유도를 함께 계산합니다 (전체 자유도도 그대로 표시)')];
+  if (c.has(V.DOF)) {
+    ops.push({ op: 'set_bh', drivers: [], targets: [] }, { op: 'set_step', type: 'kinematic' });
+    msgs.push(tl('기구 자유도 해석: 강체 패널 구속 야코비안의 계수로 자유도를 세고, 기구 모드를 보여 줍니다'));
+  }
+  c.takeall(V.DOF);
+  c.takeall('자유도|해석|분석|계산|구해|확인|켜|켜줘|보여|줘|도|와|과|및|그리고|and|analysis|run|on|show|the|compute');
+  return { ops, msgs };
+}
+
 function parseKinematic(c, geo, ctx, info) {
   const ops = [];
   const space = c.has(V.SPACE);
@@ -664,6 +717,9 @@ function parseClause(text, geo, spec, ctx, info) {
     }
   }
 
+  const cell = parseCell(c, ctx);
+  if (cell) return { ops: [...ops, ...cell.ops], msgs: [...msgs, ...cell.msgs] };
+
   const kin = parseKinematic(c, geo, ctx, info);
   if (kin) return { ops: [...ops, ...kin.ops], msgs: [...msgs, ...kin.msgs] };
 
@@ -815,8 +871,11 @@ export function parse(text, geo, spec, picked, ctx = {}) {
   const all = [];
   const msgs = [];
   const driveAll = new RegExp(V.DRIVE).test(text.toLowerCase());
+  const cellVecs = cellVectors(text.toLowerCase());
+  let cellDone = false;
   for (const cl of splitClauses(text)) {
-    const r = parseClause(cl, geo, spec, { ...ctx, picked, driveAll }, info);
+    const r = parseClause(cl, geo, spec, { ...ctx, picked, driveAll, cellVecs, cellDone }, info);
+    if (r.ops.some((o) => o.op === 'set_bh' && 'cell' in o)) cellDone = true;
     all.push(...r.ops);
     msgs.push(...r.msgs);
     if (info.ask || info.undo) break;

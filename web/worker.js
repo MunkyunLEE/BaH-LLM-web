@@ -37,9 +37,11 @@ self.onmessage = async (e) => {
       frames = core.frames(h);
     }
     const dof = core.dof(h);
+    const cell = input.cell ? core.cell(h, input.cell) : null;
     const spaces = (input.spaces || []).map((q) => core.space(h, q));
     core.destroy(h);
     result.dof = dof;
+    if (cell) result.cell = cell;
     result.spaces = spaces;
     self.postMessage({ type: 'done', model, result, frames, elapsed: (performance.now() - t0) / 1000 }, [frames.buffer]);
   } catch (err) {

@@ -16,6 +16,7 @@ int bh_frames_len(int);
 const char* bh_modal(int);
 const char* bh_kinematic(int);
 const char* bh_dof(int);
+const char* bh_cell(int, const char*);
 const char* bh_space(int, const char*);
 }
 int main(int argc, char** argv) {
@@ -31,6 +32,7 @@ int main(int argc, char** argv) {
     if (mode == "modal") res = bh_modal(h);
     else if (mode == "kinematic") res = bh_kinematic(h);
     else if (mode == "dof") res = bh_dof(h);
+    else if (mode == "cell") res = bh_cell(h, argc > 4 ? argv[4] : "{}");
     else if (mode == "space") res = bh_space(h, argc > 4 ? argv[4] : "{}");
     else { while (!bh_step(h, 10)) {} res = bh_result(h); }
     std::ofstream(pre + "_result.json") << res;

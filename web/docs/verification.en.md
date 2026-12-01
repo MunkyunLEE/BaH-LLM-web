@@ -18,4 +18,6 @@ Relative error = max |difference| / max |MERLIN2 value|. Bar connectivity is che
 
 - Mirror symmetry: Miura 6x4 full model vs x-symmetric half model, displacement relative error 1.6e-15, total energy 74.4639 / half ×2 74.4639
 - Geometric contact (`tests/feature/contact.py`): a 45° flap is folded onto a base plate by a force. Contact off → the flap passes through to z = -11.5 mm. Contact on (gap 0.2 mm) → it stops at a minimum distance of 0.356 mm and carries a load factor of 7.9. Pushing prescribed nodes into the plate stops at 0.2 mm with `contact_blocked`. Per-pair gradient and Hessian agree with finite differences to 1e-10 (including the edge-edge mollifier)
+- Unit cell DOF (`tests/feature/cell.py`): on 60° shapes in which every cell is folded the same way, Miura 1, Yoshimura 2, waterbomb 2, Kresling tube (8-gon, 6 storeys, open ends) 0. The whole-model DOF of the same shapes is 1, 27, 31, 10. Same as an independent Python computation (finite sheet + symmetry constraints)
+- Panels with a straight vertex (T-junction): DOF of a folded Miura OBJ 431 → 1 (after the fix), the 7 MERLIN2 comparisons unchanged
 - Local pressure load stiffness, bar and hinge stiffness, elasto-plastic hinge tangent: 1e-11 against finite differences (`core/tools/fdcheck.cpp`)

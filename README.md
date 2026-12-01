@@ -31,6 +31,7 @@ A bar-and-hinge origami simulator that computes in the browser. The MERLIN2 MATL
 | Arc-length (MGDCM) | Forces, pressure, gravity; reactions at loaded nodes and the load factor |
 | Modal | Eigenvalues of the stiffness matrix K alone (no mass), or K φ = ω² M φ (lumped mass) |
 | Degrees of freedom | Rank of the rigid-panel constraint Jacobian → mechanisms and self-stress states (shown in every result summary) |
+| Unit cell DOF (optional) | Uniform modes only: the repeat of the pattern is found automatically (or given as vectors) and every cell must fold the same way, including curling into cylinders. Leaves out modes that only come from the sheet boundary |
 | Kinematics (rigid folding) | Folding path driving creases to target dihedral angles; mechanism modes when there are no drivers |
 | Solution space | 3D plot of the dihedral angles of three chosen creases (bundle of rigid folding paths + the analysis path) |
 
@@ -52,7 +53,7 @@ Pick one from the example menu (grouped by topic) and press "Example + condition
 
 ## Example sentences
 
-`fix the bottom` · `fix node 8` · `move node 59 by -30 mm in y` · `pressure 0.001 MPa downward on top` · `symmetry x = 0` · `arc-length` · `stiffness modes 6` · `dof analysis` · `drive crease 2-7 to 120 deg` · `solution space of creases 2-7, 7-12, 6-7` · `node 59 force-displacement plot` · `run` · `help`
+`fix the bottom` · `fix node 8` · `move node 59 by -30 mm in y` · `pressure 0.001 MPa downward on top` · `symmetry x = 0` · `arc-length` · `stiffness modes 6` · `dof analysis` · `unit cell dof` · `period (40,0), (0,40)` · `drive crease 2-7 to 120 deg` · `solution space of creases 2-7, 7-12, 6-7` · `node 59 force-displacement plot` · `run` · `help`
 
 ## Running locally
 
@@ -68,7 +69,7 @@ Pick one from the example menu (grouped by topic) and press "Example + condition
   - `api.cpp` JSON input/output (shared by WASM and the CLI)
   - Build: `make native` (test CLI `build/bhcli`), `make wasm` (`web/bh.wasm`, needs `pip install ziglang`)
 - `web/` UI, `backend.js` (spec, edit operations, results), `rules.js` + `rules_vocab.js` (sentence rules and their vocabulary in Korean and English), `i18n.js` + `i18n_en.js` (UI language), `llm.js`, `worker.js`
-- `tests/merlin/` comparison with MERLIN2 run in Octave (`python3 cases.py cmp`), `tests/feature/` symmetry and contact tests, `tests/web/rules_regress.mjs` sentence rules (Korean and English)
+- `tests/merlin/` comparison with MERLIN2 run in Octave (`python3 cases.py cmp`), `tests/feature/` symmetry, contact and unit cell DOF tests, `tests/web/rules_regress.mjs` sentence rules (Korean and English)
 - `reference/python/` earlier Python implementation (reference only)
 
 ## Units

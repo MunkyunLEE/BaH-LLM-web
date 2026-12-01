@@ -2221,6 +2221,9 @@ function renderBH() {
   if (!on) return;
   const c = st.spec.bh || {};
   if (document.activeElement !== $('bhLstar')) $('bhLstar').value = c.Lstar ?? '';
+  $('bhCell').checked = !!c.cell;
+  $('bhCellVecBox').hidden = !c.cell;
+  if (document.activeElement !== $('bhCellVec')) $('bhCellVec').value = (c.cell_vectors || []).map((v) => '(' + v.filter((x, i) => i < 2 || x).join(',') + ')').join(',');
   $('bhContact').checked = !!c.contact;
   $('bhGapBox').hidden = !c.contact;
   if (document.activeElement !== $('bhGap')) $('bhGap').value = c.gap ?? '';
@@ -2388,6 +2391,15 @@ function bindBH() {
     setbh({ contact: e.target.checked });
   };
   $('bhGap').onchange = (e) => setbh({ gap: bhNum(e.target.value) });
+  $('bhCell').onchange = (e) => {
+    $('bhCellVecBox').hidden = !e.target.checked;
+    setbh(e.target.checked ? { cell: true } : { cell: false, cell_vectors: null });
+  };
+  $('bhCellVec').onchange = (e) => {
+    const v = [...e.target.value.matchAll(/\(\s*([-+\d.eE]+)\s*,\s*([-+\d.eE]+)(?:\s*,\s*([-+\d.eE]+))?\s*\)/g)].map((m) => [+m[1], +m[2], m[3] ? +m[3] : 0]);
+    if (e.target.value.trim() && !v.length) return note(t('반복 벡터는 (40,0),(0,40) 처럼 괄호로 적어 주세요'), true);
+    setbh({ cell: true, cell_vectors: v.length ? v : null });
+  };
   $('bhPH').onchange = (e) => setbh({ plastic_hinge: e.target.checked });
   $('bhCyc').onchange = (e) => {
     $('bhCycNBox').hidden = !e.target.checked;

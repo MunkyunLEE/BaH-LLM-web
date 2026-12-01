@@ -265,7 +265,19 @@ static void findbend(MatX& X, const std::vector<std::vector<int>>& P, bool n5b8,
                 }
             }
         } else {
-            if (nf == 4) {
+            bool straight = false;
+            Vec3 avg = Vec3::Zero();
+            double sz = 0;
+            for (int k = 0; k < nf; k++) {
+                Vec3 a = rowv(X, f[(k - 1 + nf) % nf]), b = rowv(X, f[k]), cc = rowv(X, f[(k + 1) % nf]);
+                if ((b - a).cross(cc - b).norm() < 1e-9 * (b - a).norm() * (cc - b).norm()) straight = true;
+                avg += b;
+                sz = std::max(sz, (b - a).norm());
+            }
+            avg /= nf;
+            if (straight && nf >= 4) {
+                extra.push_back(avg);
+            } else if (nf == 4) {
                 Vec3 p1 = rowv(X, f[0]), p2 = rowv(X, f[1]), p3 = rowv(X, f[2]), p4 = rowv(X, f[3]);
                 double L1 = (p1 - p3).norm(), L2 = (p4 - p2).norm();
                 Vec3 mm = (p3 - p1) / L1, nn = (p4 - p2) / L2;
@@ -281,6 +293,13 @@ static void findbend(MatX& X, const std::vector<std::vector<int>>& P, bool n5b8,
                 extra.push_back(optCenter(Q));
             } else {
                 continue;
+            }
+            for (int k = 0; k < nf; k++) {
+                Vec3 a = rowv(X, f[k]), b = rowv(X, f[(k + 1) % nf]);
+                if ((a - extra.back()).cross(b - extra.back()).norm() < 1e-6 * sz * sz) {
+                    extra.back() = avg;
+                    break;
+                }
             }
             int c = Nn + (int)extra.size() - 1;
             d.panelctr[i] = c;

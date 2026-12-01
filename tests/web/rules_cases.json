@@ -829,7 +829,7 @@
      "op": "set_material",
      "E": 70000,
      "nu": 0.33,
-     "rho": 2.7e-09,
+     "rho": 2.7e-9,
      "yield": 250
     }
    ],
@@ -2070,7 +2070,7 @@
      "op": "set_material",
      "E": 70000,
      "nu": 0.33,
-     "rho": 2.7e-09,
+     "rho": 2.7e-9,
      "yield": 250
     }
    ],
@@ -2684,6 +2684,196 @@
      "op": "set_axes",
      "x": null,
      "y": null
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "단위 셀 자유도",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": true,
+     "cell_vectors": null
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "자유도 해석, 단위 셀 자유도",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "drivers": [],
+     "targets": []
+    },
+    {
+     "op": "set_step",
+     "type": "kinematic"
+    },
+    {
+     "op": "set_bh",
+     "cell": true,
+     "cell_vectors": null
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "주기 (40, 0), (0, 40)",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": true,
+     "cell_vectors": [
+      [
+       40,
+       0,
+       0
+      ],
+      [
+       0,
+       40,
+       0
+      ]
+     ]
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "반복 벡터 (20,20), (-20,20) 로 단위 셀 자유도",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": true,
+     "cell_vectors": [
+      [
+       20,
+       20,
+       0
+      ],
+      [
+       -20,
+       20,
+       0
+      ]
+     ]
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "단위 셀 자유도 끄기",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": false,
+     "cell_vectors": null
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "unit cell dof",
+  "lang": "en",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": true,
+     "cell_vectors": null
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "dof analysis and unit cell dof",
+  "lang": "en",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": true,
+     "cell_vectors": null
+    },
+    {
+     "op": "set_bh",
+     "drivers": [],
+     "targets": []
+    },
+    {
+     "op": "set_step",
+     "type": "kinematic"
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "lattice vectors (40,0) and (0,40)",
+  "lang": "en",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": true,
+     "cell_vectors": [
+      [
+       40,
+       0,
+       0
+      ],
+      [
+       0,
+       40,
+       0
+      ]
+     ]
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "turn off unit cell dof",
+  "lang": "en",
+  "expect": {
+   "ops": [
+    {
+     "op": "set_bh",
+     "cell": false,
+     "cell_vectors": null
     }
    ],
    "ok": true,

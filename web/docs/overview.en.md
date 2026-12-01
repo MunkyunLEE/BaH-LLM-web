@@ -51,6 +51,13 @@ Panels are treated as rigid: bar lengths and panel bending hinge angles become c
 - The extended Maxwell rule n_f − n_c = m − s (+6) holds [Pellegrino & Calladine 1986, Schenk & Guest 2011].
 - Shown in every result summary. A DOF-only analysis displays the null-space vectors of J_f (mechanism modes) as deformed shapes.
 
+### 2.4.1 Unit cell DOF (optional)
+The whole-model DOF also counts modes that start at the sheet boundary. Triangulated patterns with degree-6 vertices (Yoshimura, waterbomb, Kresling) have zero net DOF per cell, so their DOF come from the boundary and grow with the sheet. The unit cell DOF counts only uniform modes in which every cell folds the same way, giving a value that belongs to the pattern and not to the sheet size.
+- The maps to the neighbouring cells, g_k(x) = R_k x + c_k (rotation + translation), are unknowns, and x_q = R_k x_p + c_k is added for every symmetric pair. Modes in which cells rotate against each other (curling into cylinders or helices) are included.
+- The repeat directions are found automatically by fitting the star of an interior vertex onto similar vertices. If none are found, give the repeat vectors, e.g. "period (40, 0), (0, 40)".
+- The flat state is singular and gives too large a value. Use a slightly folded shape in which all cells look the same.
+- Checks: Miura 1, Yoshimura 2, waterbomb 2, Kresling tube 0 (whole-model DOF 1, 27, 31, 10).
+
 ### 2.5 Kinematics (rigid folding path)
 The target dihedral θ_d* of the driver creases d is reached in n equal steps [as in Tachi 2009].
 - Predictor: minimum-norm solution of [J_f; A_d] v = [0; θ_d,goal − θ_d] (complete orthogonal decomposition)

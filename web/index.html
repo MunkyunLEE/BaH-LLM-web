@@ -39,6 +39,7 @@
       <div class="row"><button id="bhEdit" type="button" title="켜면 마우스 왼쪽 드래그가 상자 선택이 됩니다. 왼→오: 완전히 들어간 엣지, 오→왼: 걸친 엣지. Shift 추가, Ctrl 제외, Esc 해제, 클릭은 한 개">주름 편집 모드 끔</button></div>
       <div class="row four"><button class="bhType" data-t="fold" type="button">접힘</button><button class="bhType" data-t="bend" type="button">휨</button><button class="bhType" data-t="cut" type="button">자름</button><button class="bhType" data-t="auto" type="button">자동</button></div>
       <div class="row three bhKin"><button id="bhDrivers" type="button" title="선택한 주름을 기구 해석의 구동 주름으로">구동 주름 지정</button><label title="구동 주름의 목표 이면각 (도, 평면 = 180). 여러 개면 쉼표">목표 이면각<input id="bhTargets" type="text" placeholder="예: 60"></label><button id="bhClearDrv" class="ghost" type="button">구동 해제</button></div>
+      <div class="row two"><label class="check" title="단위 셀 자유도: 전개도의 반복 단위를 찾아 모든 셀이 똑같이 접히는 균일 모드의 자유도를 셉니다 (테두리에서만 생기는 모드 제외). 셀 사이 회전(말림·원통)도 포함. 전체 자유도는 그대로 따로 표시"><input type="checkbox" id="bhCell">단위 셀 자유도</label><label id="bhCellVecBox" title="반복 벡터 (mm, 모델 좌표). 비우면 자동으로 찾습니다. 예: (40,0),(0,40)">반복 벡터<input id="bhCellVec" type="text" placeholder="자동"></label></div>
       <div id="bhSel" class="info"></div>
       <div class="legend" id="bhLegend"><span style="color:#ff6b5e">━ 접힘</span> <span style="color:#5ec8ff">━ 휨</span> <span style="color:#ffd84a">━ 자름</span> <span style="color:#7d8a99">━ 경계</span> <span style="color:#c084fc">━ 대칭면</span> <span style="color:#ffffff">━ 선택</span></div>
     </section>

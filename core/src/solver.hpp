@@ -95,6 +95,19 @@ struct Analysis {
     void foldPath(const std::vector<int>& drv, const VecX& targets, int steps, std::vector<VecX>& xs, std::vector<VecX>& angles, std::vector<double>& err) const;
     int solutionSpace(const std::vector<int>& hid, int ndir, double amp, int steps, std::vector<std::vector<Vec3>>& paths) const;
     int hingeOfEdge(int a, int b) const;
+    struct CellGen {
+        Mat3 R;
+        Vec3 c;
+    };
+    struct CellOut {
+        bool found = false;
+        std::vector<CellGen> gens;
+        int pairs = 0, dof = -1, selfStress = 0, dofTrans = -1, rank = 0, cols = 0;
+        double residual = 0, moved = 0;
+        bool flat = false;
+        std::string why;
+    };
+    CellOut cellDof(const std::vector<Vec3>& userVec) const;
 };
 
 VecX solveLinear(const SpMat& K, const std::vector<int>& free, const MatX& rhs, MatX& out);

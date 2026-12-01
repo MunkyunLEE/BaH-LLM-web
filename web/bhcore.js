@@ -55,6 +55,15 @@ export async function loadCore(src) {
     modal: (h) => call("bh_modal", h),
     kinematic: (h) => call("bh_kinematic", h),
     dof: (h) => call("bh_dof", h),
+    cell(h, q) {
+      const s = enc.encode(JSON.stringify(q || {}));
+      const p = ex.malloc(s.length + 1);
+      new Uint8Array(mem.buffer).set(s, p);
+      new Uint8Array(mem.buffer)[p + s.length] = 0;
+      const r = JSON.parse(cstr(ex.bh_cell(h, p)));
+      ex.free(p);
+      return r;
+    },
     space(h, q) {
       const s = enc.encode(JSON.stringify(q));
       const p = ex.malloc(s.length + 1);

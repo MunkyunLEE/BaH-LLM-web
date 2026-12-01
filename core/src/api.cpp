@@ -497,6 +497,36 @@ const char* bh_dof(int h) {
     return S->buf.c_str();
 }
 
+const char* bh_cell(int h, const char* spec) {
+    Session* S = get(h);
+    if (!S) return "{}";
+    json q = json::parse(spec ? spec : "{}", nullptr, false);
+    std::vector<bh::Vec3> vecs;
+    if (q.is_object() && q.contains("vectors"))
+        for (auto& v : q["vectors"]) vecs.push_back(bh::Vec3(v[0].get<double>(), v[1].get<double>(), v.size() > 2 ? v[2].get<double>() : 0.0));
+    auto o = S->A.cellDof(vecs);
+    json j;
+    j["found"] = o.found;
+    j["why"] = o.why;
+    j["flat"] = o.flat;
+    if (o.found) {
+        json G = json::array();
+        for (auto& g : o.gens) {
+            Eigen::AngleAxisd aa(g.R);
+            G.push_back({{"angle", aa.angle() * 180 / M_PI}, {"axis", {aa.axis()[0], aa.axis()[1], aa.axis()[2]}}, {"shift", {g.c[0], g.c[1], g.c[2]}}});
+        }
+        j["generators"] = G;
+        j["pairs"] = o.pairs;
+        j["dof"] = o.dof;
+        j["dofTrans"] = o.dofTrans;
+        j["selfStress"] = o.selfStress;
+        j["residual"] = o.residual;
+        j["moved"] = o.moved;
+    }
+    S->buf = j.dump();
+    return S->buf.c_str();
+}
+
 const char* bh_space(int h, const char* spec) {
     Session* S = get(h);
     if (!S) return "{}";

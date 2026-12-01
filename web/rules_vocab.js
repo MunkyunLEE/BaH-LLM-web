@@ -92,6 +92,8 @@ export const V = {
   PLOT: w(['그래프', '플롯', '그려', '곡선', '보여', '이력', '변화', '차트'], ['plot', 'graph', 'curve', 'history', 'chart', 'show', 'draw']),
   DRIVE: w(['구동', '돌려', '접어', '펼쳐'], ['drive', 'driver', 'rotate', 'fold\\s+(?:crease|edge)', 'actuate']),
   DOF: w(['자유도\\s*(?:해석|분석|계산|구해|확인)'], ['dof\\s*analysis', 'degrees?\\s*of\\s*freedom\\s*(?:analysis)?', 'mobility\\s*analysis', 'mechanism\\s*analysis', 'count\\s+(?:the\\s+)?mechanisms?']),
+  CELL: w(['(?:단위|주기|반복)\\s*셀\\s*(?:자유도|기구|해석)?', '셀\\s*자유도'], ['(?:unit|periodic)[-\\s]*cell(?:\\s*(?:dof|degrees?\\s*of\\s*freedom|mobility|mechanisms?|analysis))?', 'periodic\\s*(?:dof|mobility)', 'cell\\s*dof']),
+  CELLVEC: w(['주기\\s*벡터', '반복\\s*벡터', '격자\\s*벡터', '주기'], ['lattice\\s*vectors?', 'repeat\\s*vectors?', 'period(?:ic)?\\s*vectors?', 'period']),
   DOF_Q: w(['자유도'], ['dof', 'degrees?\\s*of\\s*freedom', 'mechanisms?', 'mobility']),
   STIFFMODE: w(['강성\\s*(?:행렬)?\\s*(?:기반|만)?\\s*(?:으로|의)?\\s*(?:고유|모드)', '(?:고유|모드)\\s*(?:를|을)?\\s*강성\\s*(?:행렬)?'], ['stiffness(?:\\s*matrix)?\\s*(?:-?\\s*based)?\\s*(?:eigen\\s*)?modes?', 'eigen\\s*modes?\\s*of\\s*(?:the\\s*)?(?:stiffness|k)', 'k\\s*-?\\s*only\\s*modes?']),
   ARCLEN: w(['호장법', '변위\\s*제어\\s*호장', '경로\\s*추적'], ['arc\\s*-?\\s*length', 'mgdcm', 'path\\s*following']),

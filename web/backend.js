@@ -195,7 +195,15 @@ export function applyOps(spec0, ops, geo) {
         if (f === 'op') continue;
         if (['drivers', 'plot3', 'watch'].includes(f)) spec.bh[f] = (v || []).map((e) => (typeof e === 'string' ? e : edgeKey(+e[0], +e[1])));
         else if (f === 'targets') spec.bh[f] = (v || []).map(Number);
-        else if (['contact', 'plastic_hinge', 'compat', 'use_mass'].includes(f)) spec.bh[f] = !!v;
+        else if (['contact', 'plastic_hinge', 'compat', 'use_mass', 'cell'].includes(f)) spec.bh[f] = !!v;
+        else if (f === 'cell_vectors') {
+          if (v === null || (Array.isArray(v) && !v.length)) spec.bh[f] = null;
+          else {
+            if (!Array.isArray(v) || v.length < 1 || v.length > 2 || v.some((q) => !Array.isArray(q) || q.length < 2 || q.length > 3)) throw new Error(tl('반복 벡터는 [[x, y], [x, y]] 처럼 한두 개입니다'));
+            spec.bh[f] = v.map((q) => [num(q[0], f), num(q[1], f), q.length > 2 ? num(q[2], f) : 0]);
+            spec.bh.cell = true;
+          }
+        }
         else if (['model', 'calib', 'tri_bars', 'edge_bend', 'bar_cm', 'bend_cm', 'fold_cm'].includes(f)) spec.bh[f] = v;
         else spec.bh[f] = v === null ? null : num(v, f);
       }
@@ -930,6 +938,19 @@ function buildMeta(res) {
     summary[tl('자기 응력 상태')] = d.selfStress;
     summary[tl('구속식 / 자유 자유도 / 계수')] = [d.constraints, d.freeDofs, d.rank];
   }
+  if (result.cell) {
+    const c = result.cell;
+    if (c.found) {
+      const curl = (c.generators || []).some((q) => q.angle > 0.5);
+      summary[tl('단위 셀 자유도')] = c.dof;
+      if (c.dofTrans >= 0) summary[tl('단위 셀 자유도 (평행 이동 반복만)')] = c.dofTrans;
+      notes.push(tl('단위 셀 자유도: 모든 셀이 똑같이 접히는 균일 모드만 셉니다 (반복 방향 {n}개, {k}, 대칭 쌍 {p}개)', { n: c.generators.length, k: curl ? tl('셀 사이 회전 포함 (말림·원통)') : tl('평행 이동 반복'), p: c.pairs }));
+      if (c.moved > 1e-6) notes.push(tl('입력 형상을 정확한 반복으로 다듬어 계산 (최대 이동 {v} mm)', { v: +c.moved.toPrecision(2) }));
+      if (c.flat) notes.push(tl('평면 상태는 특이점이라 단위 셀 자유도도 크게 잡힙니다. 조금 접힌 형상으로 다시 해석하세요'));
+    } else {
+      notes.push({ no_period: tl('반복 단위 셀을 찾지 못했습니다. "주기 (40, 0), (0, 40)" 처럼 반복 벡터를 지정하거나, 반복이 보이는 형상을 넣어 주세요'), not_symmetric: tl('찾은 반복 방향으로 현재 형상이 반복되지 않습니다. 모든 셀이 똑같이 접힌 형상이나 평면 전개도를 넣어 주세요'), no_interior: tl('테두리에 닿지 않는 내부 꼭짓점이 없어 단위 셀을 찾을 수 없습니다') }[c.why] || tl('단위 셀 자유도를 계산하지 못했습니다'));
+    }
+  }
   if (kind === 'modal' && result.dof && result.dof.rigidRemoved === 0 && !result.useMass) notes.push(tl('K 의 0 고유값 수 = 강체 모드 + 기구 모드 (패널 휨·접힘 강성이 있으면 기구 모드는 작은 양수 고유값)'));
   summary.notes = notes;
   res.meta = { kind, solver: 'bh', frames: labels, fields, summary, mode, nInput: S.geo.nodes.length, mechModes: result.mechModes || 0 };
@@ -1037,6 +1058,7 @@ export async function api(path, opts = {}) {
     const input = coreInput(S.spec, S.geo);
     const kind = input.analysis.type === 'modal' ? 'modal' : input.analysis.type === 'kinematic' ? 'kinematic' : 'static';
     input.spaces = spaceInputs(S.spec);
+    if (S.spec.bh.cell) input.cell = S.spec.bh.cell_vectors ? { vectors: S.spec.bh.cell_vectors } : {};
     const d = await runWorker(kind, input);
     if (kind === 'modal') d.result.useMass = input.analysis.useMass;
     S.result = buildResult(kind, input.analysis.type, d.model, d.result, d.frames, d.elapsed);

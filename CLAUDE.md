@@ -15,6 +15,7 @@
 - MERLIN2 대조: `python3 tests/merlin/cases.py cmp` (정답 데이터 `tests/merlin/ref/*.npz`, 다시 만들려면 Octave 와 MERLIN2 폴더를 `MERLIN_DIR` 로 두고 `cases.py ref`)
 - 대칭 검증: `python3 tests/feature/symmetry.py`
 - 접촉 검증: `python3 tests/feature/contact.py`
+- 단위 셀 자유도 검증: `python3 tests/feature/cell.py`
 - 수치 미분: `core/tools/fdcheck.cpp`
 - 문장 규칙: `node tests/web/rules_regress.mjs` (한국어·영어 사례 `rules_cases.json`, 새 한국어 사례는 `record` 로 기록), 자유 탐색 `node tests/web/rules_probe.mjs`
 - 예제: `python3 web/examples/make_examples.py` → `web/examples/presets.json`
@@ -25,6 +26,7 @@
 - 해석 종류: static (강제 변위 있으면 MERLIN2 Displacement, 힘만 있으면 MGDCM), arclength, modal, kinematic
 - 결과 프레임 = [U(nd), 내력 IF(nd), 절점 에너지 바·접힘·휨(nn×3), 바 응력 Sx(nb), 바 누적 소성 α_bar(nb), 힌지 누적 소성 회전 α_hinge(nh)]. 반력·하중점 힘은 IF 에서. 컨투어 기본은 MERLIN2 Vertex(Σ|Sx·A|), 소성이면 PEEQ 컨투어(peeqBar/peeqFold/peeqBend) 추가
 - 해석 뒤 기본 그래프: 스텝-에너지, 스텝-힘. 문장으로 스텝-변위, 변위-힘, 변위-에너지, 주름 이면각(`angle`), 해 공간(`add_plot` `type: space3`, 주름 3개) 추가
+- 단위 셀 자유도 `cellDof` (WASM `bh_cell`, 스펙 `bh.cell`·`bh.cell_vectors`, 문장 '단위 셀 자유도'·'주기 (40,0), (0,40)', 화면 체크박스): 셀 이동 g=Rx+c 를 미지수로 둔 대칭 구속, 지지 무시, 평면은 경고
 - 자유도 `dofInfo`·기구 경로 `foldPath`·기구 모드 `nullModes`·해 공간 `solutionSpace` (solver.cpp, Python `analysis.py` 와 같은 방법). WASM `bh_dof`, `bh_space`. 모든 결과 요약에 자유도 표시
 - 주름은 화면에서 1부터 "2-7 주름", 내부 키는 0부터 "1-6"
 - 언어: `web/i18n.js` (`t(한국어 원문, {변수})`, 브라우저 언어가 ko 면 한국어, 아니면 영어, EN/KR 버튼, localStorage `bah-lang`), 영어 문구는 `web/i18n_en.js`. 새 화면·메시지 문구는 반드시 `t()` 로 감싸고 영어를 추가. 스펙에 저장하는 이름(구속 이름 등)은 한국어 원문으로 두고 표시할 때 번역
