@@ -312,19 +312,20 @@ function supportSymbol(kind, p, u, s, col) {
   let base = h * small;
   if (kind === 'roller') {
     const t = Math.abs(u.x) > 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-    for (const sg of [-1, 1]) symMesh(new THREE.SphereGeometry(s * 0.18, 10, 8), col, p.clone().addScaledVector(u, base + s * 0.18).addScaledVector(t, sg * s * 0.35));
-    base += s * 0.36;
+    for (const sg of [-1, 1]) symMesh(new THREE.SphereGeometry(s * 0.22, 10, 8), col, p.clone().addScaledVector(u, base + s * 0.22).addScaledVector(t, sg * s * 0.4));
+    base += s * 0.44;
   }
   symMesh(new THREE.BoxGeometry(s * 1.5, s * 0.08, s * 1.5), col, p.clone().addScaledVector(u, base + s * 0.04), up);
 }
 
+const AXCOL = [0xff5c5c, 0x57d9a3, 0x4cc2ff];
 function supportKind(bc) {
   if (bc.value !== 0) return null;
   const T = bc.dofs.filter((d) => d <= 3);
   const R = bc.dofs.filter((d) => d > 3);
   if (T.length === 3 && R.length === 3) return 'fixed';
   if (T.length === 3 && !R.length) return 'pin';
-  if (T.length === 1 && !R.length) return 'roller';
+  if ((T.length === 1 || T.length === 2) && !R.length) return 'roller';
   return null;
 }
 
@@ -396,14 +397,9 @@ function buildSymbols() {
     const rot = [];
     const kind = supportKind(bc);
     if (kind && bc.nodes.length) {
-      const colk = hot ? 0xffc857 : 0x4cc2ff;
       const T = bc.dofs.filter((d) => d <= 3);
-      let u = supportDir(bc.nodes);
-      if (kind === 'roller') {
-        const ax = AX[T[0] - 1];
-        const sg = u.dot(ax) > 0 ? 1 : -1;
-        u = ax.clone().multiplyScalar(sg);
-      }
+      const u0 = supportDir(bc.nodes);
+      const dirs = kind === 'roller' ? T.map((d) => [AX[d - 1].clone().multiplyScalar(u0.dot(AX[d - 1]) > 0 ? 1 : -1), hot ? 0xffc857 : AXCOL[d - 1]]) : [[u0, hot ? 0xffc857 : 0x4cc2ff]];
       const vt = viewTopo();
       if (vt._hl === undefined) {
         const E = vt._edges;
@@ -412,7 +408,15 @@ function buildSymbols() {
         vt._hl = E.length ? L / Math.min(E.length, 2000) : s;
       }
       const ss = bc.nodes.length > 1 ? Math.min(s, 0.45 * vt._hl) : s;
-      for (const k of sample(bc.nodes.length, 80)) supportSymbol(kind, new THREE.Vector3(...nodes[bc.nodes[k]]), u, ss, colk);
+      for (const [u, colk] of dirs) for (const k of sample(bc.nodes.length, 80)) supportSymbol(kind, new THREE.Vector3(...nodes[bc.nodes[k]]), u, ss, colk);
+      if (kind === 'roller') {
+        const P = bc.nodes.map((i) => nodes[i]);
+        const c = [0, 1, 2].map((q) => P.reduce((a, v) => a + v[q], 0) / P.length);
+        const near = bc.nodes.reduce((b, i) => (Math.hypot(...[0, 1, 2].map((q) => nodes[i][q] - c[q])) < Math.hypot(...[0, 1, 2].map((q) => nodes[b][q] - c[q])) ? i : b), bc.nodes[0]);
+        const lab = makeLabel(T.map((d) => 'xyz'[d - 1]).join(''), ss * 1.4);
+        lab.position.copy(new THREE.Vector3(...nodes[near]).addScaledVector(dirs[0][0], ss * 2.6));
+        G.symbols.add(lab);
+      }
     }
     for (const k of kind ? [] : sample(bc.nodes.length, 600)) {
       const p = nodes[bc.nodes[k]];
