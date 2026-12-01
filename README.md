@@ -74,9 +74,16 @@ Pick one from the example menu (grouped by topic) and press "Example + condition
 
 mm · N · tonne · s · MPa. Node numbers follow the OBJ order starting at 1 (the on-screen #numbers, same as MERLIN2). Creases are named by their end nodes, e.g. "crease 2-7".
 
-## Original works
+## Derivative work and licensing
 
-The paper PDFs and the MERLIN2 MATLAB source are not included in this repository for copyright reasons. Please obtain them from the publishers and authors.
+This project is a derivative work. It is a C++ / WebAssembly port of the MERLIN2 v1.1 MATLAB code (Liu and Paulino), extended with features from the papers listed above. The MATLAB code was used as the reference for the structure, the formulas and the results of this implementation, and MERLIN2 results are used to check it (`tests/merlin/`).
+
+- **No license is granted.** This repository has no open-source license on purpose. The MERLIN2 source is the work of its authors and carries its own terms, and this port does not replace or relax them. Until the MERLIN2 authors' terms for redistribution of derived code are confirmed, no permission to copy, modify or redistribute this code is given. Use of the hosted web application is the only intended use.
+- **Authorship.** The ideas, equations and algorithms belong to the authors of the papers above. The original MERLIN / MERLIN2 code belongs to its authors. The only parts written by the author of this repository are the C++/WebAssembly port itself, the browser interface, the sentence rules and LLM interface, and the added features. These parts do not change who owns the underlying work.
+- **Not included.** The paper PDFs and the MERLIN2 MATLAB source are not included in this repository for copyright reasons. Please obtain them from the publishers and authors. `tests/merlin/ref/` holds only numerical results computed with MERLIN2 for comparison.
+- **Not affiliated.** This tool is not developed, endorsed or supported by the MERLIN2 authors or their institutions.
+- **Citation.** If you use results from this tool, please cite the original papers.
+- **Takedown.** If you are an original author or rights holder and have a concern about this repository, please contact the repository owner and it will be addressed promptly.
 
 ---
 
@@ -85,3 +92,14 @@ The paper PDFs and the MERLIN2 MATLAB source are not included in this repository
 > **이 프로젝트의 아이디어·수식·알고리즘은 모두 위 논문 저자들의 것입니다.** 이 저장소의 작성자는 그 내용을 C++ 와 WebAssembly 로 옮겨 브라우저에서 돌아가게 만든 구현자일 뿐이며, 이론적 기여는 없습니다. 결과를 발표할 때는 반드시 원 논문을 인용해 주십시오.
 
 브라우저에서 바로 계산하는 바-힌지 오리가미 시뮬레이터입니다. MERLIN2 MATLAB 코드를 C++ 로 옮겨 WebAssembly 로 빌드했고, 서버 없이 브라우저 안에서 계산합니다. 경계·하중 조건과 결과 그래프는 한국어나 영어 문장으로 지시합니다. 화면 언어는 브라우저 언어를 따르며 (한국어가 아니면 영어), 왼쪽 위 EN/KR 버튼으로 바꿀 수 있습니다. 수식과 검증은 앱의 Theory 버튼에서 볼 수 있습니다.
+
+### 2차 저작물과 라이선스
+
+이 프로젝트는 MERLIN2 v1.1 MATLAB 코드(Liu, Paulino)를 C++ / WebAssembly 로 옮기고 위 논문들의 기능을 더한 **2차 저작물**입니다. MATLAB 코드를 구조·수식·결과의 기준으로 삼았고, MERLIN2 결과로 검증합니다 (`tests/merlin/`).
+
+- **어떤 라이선스도 부여하지 않습니다.** 오픈소스 라이선스를 일부러 붙이지 않았습니다. MERLIN2 소스는 원 저자들의 저작물이며 별도의 조건이 있고, 이 포팅은 그 조건을 대체하거나 완화하지 않습니다. 파생 코드의 재배포에 대한 MERLIN2 저자들의 조건이 확인되기 전까지는 이 코드를 복사·수정·재배포할 권한을 드리지 않습니다. 공개된 웹 앱을 사용하는 것만 의도한 이용 방식입니다.
+- **저작 관계.** 아이디어·수식·알고리즘은 위 논문 저자들의 것이고, 원 MERLIN / MERLIN2 코드는 원 저자들의 것입니다. 이 저장소 작성자가 직접 쓴 부분은 C++/WebAssembly 포팅 자체, 브라우저 화면, 문장 규칙과 LLM 연동, 그리고 추가 기능뿐이며, 이것이 원 저작물의 권리를 바꾸지는 않습니다.
+- **포함하지 않은 것.** 논문 PDF 와 MERLIN2 MATLAB 소스는 저작권 때문에 저장소에 넣지 않았습니다. 원 출판사와 저자에게서 받아 주십시오. `tests/merlin/ref/` 에는 비교를 위해 MERLIN2 로 계산한 수치 결과만 들어 있습니다.
+- **관계 없음.** 이 도구는 MERLIN2 저자나 소속 기관이 개발·보증·지원하지 않습니다.
+- **인용.** 이 도구의 결과를 쓸 때는 원 논문을 인용해 주십시오.
+- **문의.** 원 저자나 권리자께서 이 저장소에 관해 우려가 있으시면 저장소 관리자에게 연락해 주십시오. 바로 조치하겠습니다.
