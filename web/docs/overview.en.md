@@ -6,14 +6,20 @@ All theory, equations and algorithms in this simulator belong to the authors of 
 
 | Tag | Paper | Used here for |
 |---|---|---|
-| [F17] | E. T. Filipov, K. Liu, T. Tachi, M. Schenk, G. H. Paulino (2017) Bar and hinge models for scalable analysis of origami. IJSS 124, 26–45. doi:10.1016/j.ijsolstr.2017.05.028 | N5B8 model, panel bending and fold stiffness, bar areas, eigenvalue analysis of the stiffness matrix |
-| [LP16] | K. Liu, G. H. Paulino (2016) MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami. IASS 2016 | N4B5 model, dihedral angle and derivatives, Ogden bars, EnhancedLinear hinges, MGDCM |
-| [LP18] | K. Liu, G. H. Paulino (2018) Highly efficient nonlinear structural analysis of origami assemblages using the MERLIN2 software. Origami⁷ | Polygon panel centre, triangle bar areas, displacement loading, MERLIN2 v1.1 code (the reference) |
-| [T26] | Y. Tang, Y. Chu, Y. Mei, Y. Zhu, K. Liu (2026) Bar-and-hinge model for elasto-plastic origami analysis. Proc. R. Soc. A 482: 20251119. doi:10.1098/rspa.2025.1119 | Bar and hinge return mapping, incremental algorithm |
-| [WF20] | S. R. Woodruff, E. T. Filipov (2020) A bar and hinge model formulation for structural analysis of curved-crease origami. IJSS 204–205, 114–127. doi:10.1016/j.ijsolstr.2020.08.010 | Triangle mesh bar stiffness, bend edge stiffness |
-| [K26] | R. P. Khawale, E. Mehdizadeh, J. Brigham, E. T. Filipov (2026) Rapid kirigami simulation using the bar & hinge approach. IJMS 329, 112107. doi:10.1016/j.ijmecsci.2026.112107 | Kirigami bar and bending stiffness, cuts, initial imperfection |
+| [F17] | E. T. Filipov, K. Liu, T. Tachi, M. Schenk, G. H. Paulino, "Bar and hinge models for scalable analysis of origami", *International Journal of Solids and Structures* 124, 26–45, 2017. https://doi.org/10.1016/j.ijsolstr.2017.05.028 | N5B8 model, panel bending and fold stiffness, bar areas, eigenvalue analysis of the stiffness matrix |
+| [LP16] | K. Liu, G. H. Paulino, "MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami", *Proceedings of the IASS Annual Symposium 2016*, Tokyo, 2016. | N4B5 model, dihedral angle and derivatives, Ogden bars, EnhancedLinear hinges, MGDCM |
+| [LP18] | K. Liu, G. H. Paulino, "Highly efficient nonlinear structural analysis of origami assemblages using the MERLIN2 software", *Origami⁷* (7th International Meeting on Origami in Science, Mathematics and Education), 2018. | Polygon panel centre, triangle bar areas, displacement loading, MERLIN2 v1.1 code (the reference) |
+| [T26] | Y. Tang, Y. Chu, Y. Mei, Y. Zhu, K. Liu, "Bar-and-hinge model for elasto-plastic origami analysis", *Proceedings of the Royal Society A* 482, 20251119, 2026. https://doi.org/10.1098/rspa.2025.1119 | Bar and hinge return mapping, incremental algorithm |
+| [WF20] | S. R. Woodruff, E. T. Filipov, "A bar and hinge model formulation for structural analysis of curved-crease origami", *International Journal of Solids and Structures* 204–205, 114–127, 2020. https://doi.org/10.1016/j.ijsolstr.2020.08.010 | Triangle mesh bar stiffness, bend edge stiffness |
+| [K26] | R. P. Khawale, E. Mehdizadeh, J. Brigham, E. T. Filipov, "Rapid kirigami simulation using the bar & hinge approach", *International Journal of Mechanical Sciences* 329, 112107, 2026. https://doi.org/10.1016/j.ijmecsci.2026.112107 | Kirigami bar and bending stiffness, cuts, initial imperfection |
 
-Other methods used: MGDCM constraint parameters (Leon, Lages, de Araújo, Paulino 2014, Mech. Res. Commun. 56), geometric contact (Li et al. 2020, Incremental Potential Contact, ACM TOG 39(4); details follow ipctk), DOF count and self-stress (Pellegrino & Calladine 1986, IJSS 22; Schenk & Guest 2011, Origami⁵), rigid folding paths (Tachi 2009, Origami⁴).
+Other methods used:
+
+- MGDCM constraint parameters: S. E. Leon, E. N. Lages, C. N. de Araújo, G. H. Paulino, "On the effect of constraint parameters on the generalized displacement control method", *Mechanics Research Communications* 56, 123–129, 2014.
+- Geometric contact (details follow ipctk): M. Li et al., "Incremental Potential Contact", *ACM Transactions on Graphics* 39(4), 2020.
+- DOF count and self-stress: S. Pellegrino, C. R. Calladine, "Matrix analysis of statically and kinematically indeterminate frameworks", *International Journal of Solids and Structures* 22(4), 1986.
+- DOF count and self-stress: M. Schenk, S. D. Guest, "Origami folding: A structural engineering approach", *Origami⁵*, 2011.
+- Rigid folding paths: T. Tachi, "Simulation of rigid origami", *Origami⁴*, 2009.
 
 ## 1. The bar-and-hinge model in short
 

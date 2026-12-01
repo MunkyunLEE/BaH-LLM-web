@@ -6,14 +6,20 @@
 
 | 번호 | 논문 | 이 구현에서 쓴 내용 |
 |---|---|---|
-| [F17] | E. T. Filipov, K. Liu, T. Tachi, M. Schenk, G. H. Paulino (2017) Bar and hinge models for scalable analysis of origami. IJSS 124, 26–45. doi:10.1016/j.ijsolstr.2017.05.028 | N5B8 모델, 패널 휨·접힘 강성식, 바 면적식, 강성 행렬 고유값 해석 |
-| [LP16] | K. Liu, G. H. Paulino (2016) MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami. IASS 2016 | N4B5 모델, 이면각과 미분, Ogden 바, EnhancedLinear 힌지, MGDCM |
-| [LP18] | K. Liu, G. H. Paulino (2018) Highly efficient nonlinear structural analysis of origami assemblages using the MERLIN2 software. Origami⁷ | 다각형 패널 중심점, 삼각형 바 면적, 강제 변위 풀이, MERLIN2 v1.1 코드 (정답 기준) |
-| [T26] | Y. Tang, Y. Chu, Y. Mei, Y. Zhu, K. Liu (2026) Bar-and-hinge model for elasto-plastic origami analysis. Proc. R. Soc. A 482: 20251119. doi:10.1098/rspa.2025.1119 | 바·힌지 탄소성 반환 사상, 증분 알고리즘 |
-| [WF20] | S. R. Woodruff, E. T. Filipov (2020) A bar and hinge model formulation for structural analysis of curved-crease origami. IJSS 204–205, 114–127. doi:10.1016/j.ijsolstr.2020.08.010 | 삼각형 메쉬 바 강성, 휨 엣지 강성 |
-| [K26] | R. P. Khawale, E. Mehdizadeh, J. Brigham, E. T. Filipov (2026) Rapid kirigami simulation using the bar & hinge approach. IJMS 329, 112107. doi:10.1016/j.ijmecsci.2026.112107 | 키리가미 바·휨 강성, 자름, 초기 결함 |
+| [F17] | E. T. Filipov, K. Liu, T. Tachi, M. Schenk, G. H. Paulino, "Bar and hinge models for scalable analysis of origami", *International Journal of Solids and Structures* 124, 26–45, 2017. https://doi.org/10.1016/j.ijsolstr.2017.05.028 | N5B8 모델, 패널 휨·접힘 강성식, 바 면적식, 강성 행렬 고유값 해석 |
+| [LP16] | K. Liu, G. H. Paulino, "MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami", *Proceedings of the IASS Annual Symposium 2016*, Tokyo, 2016. | N4B5 모델, 이면각과 미분, Ogden 바, EnhancedLinear 힌지, MGDCM |
+| [LP18] | K. Liu, G. H. Paulino, "Highly efficient nonlinear structural analysis of origami assemblages using the MERLIN2 software", *Origami⁷* (7th International Meeting on Origami in Science, Mathematics and Education), 2018. | 다각형 패널 중심점, 삼각형 바 면적, 강제 변위 풀이, MERLIN2 v1.1 코드 (정답 기준) |
+| [T26] | Y. Tang, Y. Chu, Y. Mei, Y. Zhu, K. Liu, "Bar-and-hinge model for elasto-plastic origami analysis", *Proceedings of the Royal Society A* 482, 20251119, 2026. https://doi.org/10.1098/rspa.2025.1119 | 바·힌지 탄소성 반환 사상, 증분 알고리즘 |
+| [WF20] | S. R. Woodruff, E. T. Filipov, "A bar and hinge model formulation for structural analysis of curved-crease origami", *International Journal of Solids and Structures* 204–205, 114–127, 2020. https://doi.org/10.1016/j.ijsolstr.2020.08.010 | 삼각형 메쉬 바 강성, 휨 엣지 강성 |
+| [K26] | R. P. Khawale, E. Mehdizadeh, J. Brigham, E. T. Filipov, "Rapid kirigami simulation using the bar & hinge approach", *International Journal of Mechanical Sciences* 329, 112107, 2026. https://doi.org/10.1016/j.ijmecsci.2026.112107 | 키리가미 바·휨 강성, 자름, 초기 결함 |
 
-함께 쓴 방법: MGDCM 제약 매개변수 (Leon, Lages, de Araújo, Paulino 2014, Mech. Res. Commun. 56), 기하 접촉 (Li 외 2020, Incremental Potential Contact, ACM TOG 39(4), 세부는 ipctk 와 같게), 자유도 계수와 자기 응력 (Pellegrino & Calladine 1986, IJSS 22; Schenk & Guest 2011, Origami⁵), 강체 접힘 경로 (Tachi 2009, Origami⁴).
+함께 쓴 방법:
+
+- MGDCM 제약 매개변수: S. E. Leon, E. N. Lages, C. N. de Araújo, G. H. Paulino, "On the effect of constraint parameters on the generalized displacement control method", *Mechanics Research Communications* 56, 123–129, 2014.
+- 기하 접촉 (세부는 ipctk 와 같게): M. Li et al., "Incremental Potential Contact", *ACM Transactions on Graphics* 39(4), 2020.
+- 자유도 계수와 자기 응력: S. Pellegrino, C. R. Calladine, "Matrix analysis of statically and kinematically indeterminate frameworks", *International Journal of Solids and Structures* 22(4), 1986.
+- 자유도 계수와 자기 응력: M. Schenk, S. D. Guest, "Origami folding: A structural engineering approach", *Origami⁵*, 2011.
+- 강체 접힘 경로: T. Tachi, "Simulation of rigid origami", *Origami⁴*, 2009.
 
 ## 1. 바-힌지 모델 요약
 
