@@ -5,11 +5,12 @@
 > The bar-and-hinge theory, the stiffness formulas, the discretization schemes, the nonlinear solvers, and the elasto-plastic, curved-crease and kirigami extensions all come from these papers and from the MERLIN / MERLIN2 MATLAB code. The author of this repository is **only an implementer** who ported that work to C++ and WebAssembly so that it runs in a browser, and makes no theoretical contribution. If you use results from this tool, please cite the original papers.
 >
 > 1. E. T. Filipov, K. Liu, T. Tachi, M. Schenk, G. H. Paulino, "Bar and hinge models for scalable analysis of origami", *International Journal of Solids and Structures* 124, 26–45, 2017. https://doi.org/10.1016/j.ijsolstr.2017.05.028
-> 2. K. Liu, G. H. Paulino, "MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami", *Proceedings of the IASS Annual Symposium 2016*, Tokyo, 2016.
-> 3. K. Liu, G. H. Paulino, "Highly efficient nonlinear structural analysis of origami assemblages using the MERLIN2 software", *Origami⁷* (7th International Meeting on Origami in Science, Mathematics and Education), 2018. The MERLIN2 v1.1 MATLAB code is the reference for this implementation.
-> 4. Y. Tang, Y. Chu, Y. Mei, Y. Zhu, K. Liu, "Bar-and-hinge model for elasto-plastic origami analysis", *Proceedings of the Royal Society A* 482, 20251119, 2026. https://doi.org/10.1098/rspa.2025.1119
-> 5. S. R. Woodruff, E. T. Filipov, "A bar and hinge model formulation for structural analysis of curved-crease origami", *International Journal of Solids and Structures* 204–205, 114–127, 2020. https://doi.org/10.1016/j.ijsolstr.2020.08.010
-> 6. R. P. Khawale, E. Mehdizadeh, J. Brigham, E. T. Filipov, "Rapid kirigami simulation using the bar & hinge approach", *International Journal of Mechanical Sciences* 329, 112107, 2026. https://doi.org/10.1016/j.ijmecsci.2026.112107
+> 2. K. Liu, G. H. Paulino, "Nonlinear mechanics of non-rigid origami: an efficient computational approach", *Proceedings of the Royal Society A* 473(2206), 20170348, 2017. https://doi.org/10.1098/rspa.2017.0348
+> 3. K. Liu, G. H. Paulino, "MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami", *Proceedings of the IASS Annual Symposium 2016*, Tokyo, 2016.
+> 4. K. Liu, G. H. Paulino, "Highly efficient nonlinear structural analysis of origami assemblages using the MERLIN2 software", *Origami⁷* (7th International Meeting on Origami in Science, Mathematics and Education), 2018. The MERLIN2 v1.1 MATLAB code is the reference for this implementation.
+> 5. Y. Tang, Y. Chu, Y. Mei, Y. Zhu, K. Liu, "Bar-and-hinge model for elasto-plastic origami analysis", *Proceedings of the Royal Society A* 482, 20251119, 2026. https://doi.org/10.1098/rspa.2025.1119
+> 6. S. R. Woodruff, E. T. Filipov, "A bar and hinge model formulation for structural analysis of curved-crease origami", *International Journal of Solids and Structures* 204–205, 114–127, 2020. https://doi.org/10.1016/j.ijsolstr.2020.08.010
+> 7. R. P. Khawale, E. Mehdizadeh, J. Brigham, E. T. Filipov, "Rapid kirigami simulation using the bar & hinge approach", *International Journal of Mechanical Sciences* 329, 112107, 2026. https://doi.org/10.1016/j.ijmecsci.2026.112107
 >
 > Sources of other methods used
 > - Arc-length MGDCM: S. E. Leon, E. N. Lages, C. N. de Araújo, G. H. Paulino, "On the effect of constraint parameters on the generalized displacement control method", *Mechanics Research Communications* 56, 123–129, 2014.

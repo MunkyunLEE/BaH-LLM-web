@@ -7,7 +7,8 @@
 | 번호 | 논문 | 이 구현에서 쓴 내용 |
 |---|---|---|
 | [F17] | E. T. Filipov, K. Liu, T. Tachi, M. Schenk, G. H. Paulino, "Bar and hinge models for scalable analysis of origami", *International Journal of Solids and Structures* 124, 26–45, 2017. https://doi.org/10.1016/j.ijsolstr.2017.05.028 | N5B8 모델, 패널 휨·접힘 강성식, 바 면적식, 강성 행렬 고유값 해석 |
-| [LP16] | K. Liu, G. H. Paulino, "MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami", *Proceedings of the IASS Annual Symposium 2016*, Tokyo, 2016. | N4B5 모델, 이면각과 미분, Ogden 바, EnhancedLinear 힌지, MGDCM |
+| [LP17] | K. Liu, G. H. Paulino, "Nonlinear mechanics of non-rigid origami: an efficient computational approach", *Proceedings of the Royal Society A* 473(2206), 20170348, 2017. https://doi.org/10.1098/rspa.2017.0348 | N4B5 모델, 이면각과 미분, Ogden 바, EnhancedLinear 힌지, MGDCM |
+| [LP16] | K. Liu, G. H. Paulino, "MERLIN: A MATLAB implementation to capture highly nonlinear behavior of non-rigid origami", *Proceedings of the IASS Annual Symposium 2016*, Tokyo, 2016. | MERLIN 코드 구성과 사용법 |
 | [LP18] | K. Liu, G. H. Paulino, "Highly efficient nonlinear structural analysis of origami assemblages using the MERLIN2 software", *Origami⁷* (7th International Meeting on Origami in Science, Mathematics and Education), 2018. | 다각형 패널 중심점, 삼각형 바 면적, 강제 변위 풀이, MERLIN2 v1.1 코드 (정답 기준) |
 | [T26] | Y. Tang, Y. Chu, Y. Mei, Y. Zhu, K. Liu, "Bar-and-hinge model for elasto-plastic origami analysis", *Proceedings of the Royal Society A* 482, 20251119, 2026. https://doi.org/10.1098/rspa.2025.1119 | 바·힌지 탄소성 반환 사상, 증분 알고리즘 |
 | [WF20] | S. R. Woodruff, E. T. Filipov, "A bar and hinge model formulation for structural analysis of curved-crease origami", *International Journal of Solids and Structures* 204–205, 114–127, 2020. https://doi.org/10.1016/j.ijsolstr.2020.08.010 | 삼각형 메쉬 바 강성, 휨 엣지 강성 |
