@@ -156,12 +156,40 @@ void Analysis::setup(const Input& in, const Settings& s) {
         damping = 1;
         attmpts = 0;
     }
+    if (set.hasInit && set.initU.size() == nd && set.initAb.size() == (int)m.bars.size() && set.initAh.size() == (int)m.hinges.size()) {
+        U = set.initU;
+        st.ep = set.initEp;
+        st.ab = set.initAb;
+        st.thp = set.initThp;
+        st.ah = set.initAh;
+        st.thRef = set.initThRef;
+        st.wpBar = set.initWpBar;
+        st.wpHinge = set.initWpHinge;
+        VecX IF;
+        ElemOut o;
+        internal(m, U, st, IF, nullptr, &o, false);
+        Fbase = VecX::Zero(nd);
+        for (int i : free) Fbase[i] = IF[i];
+        fromInit = true;
+        Uhold = U;
+        Ustage = U;
+        Sstage = st;
+        Uprev = U;
+        Fprev = Fbase;
+        for (auto& e : legEnd) e += U;
+        legStart = U;
+        if (!legEnd.empty()) Fdsp = (legEnd[0] - legStart) / set.dispStep;
+        set.modalDeformed = true;
+        notes.push_back("from_initial_state");
+    } else if (set.hasInit) {
+        notes.push_back("initial_state_mismatch");
+    }
     frames.push_back(record(U, 0, 0, 0));
 }
 
 VecX Analysis::fext(const VecX& Uc, double scale, std::vector<Trip>* Kp) {
     VecX f = scale * F;
-    if (stage > 0) f += Fbase + (1 - scale) * Rrel;
+    if (stage > 0 || fromInit) f += Fbase + (1 - scale) * Rrel;
     if (hasBase) {
         VecX fp;
         std::vector<Trip> T;
@@ -183,7 +211,7 @@ VecX Analysis::fext(const VecX& Uc, double scale, std::vector<Trip>* Kp) {
 
 VecX Analysis::pattern(const VecX& Uc, std::vector<Trip>* Kp) {
     VecX f = F;
-    if (stage > 0) f -= Rrel;
+    if (stage > 0 || fromInit) f -= Rrel;
     if (hasPressure) {
         VecX fp;
         pressureForce(m, pl, Uc, fp, Kp);

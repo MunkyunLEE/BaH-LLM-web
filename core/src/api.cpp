@@ -190,6 +190,26 @@ bool parse(const json& j, Input& in, Settings& set, std::string& err) {
             r.value = num(s, "value", 0);
             set.stop.push_back(r);
         }
+    if (a.contains("initial") && a["initial"].is_object()) {
+        const json& q = a["initial"];
+        auto vec = [&](const char* k) {
+            VecX v;
+            if (q.contains(k) && q[k].is_array()) {
+                v.resize(q[k].size());
+                for (size_t i = 0; i < q[k].size(); i++) v[i] = q[k][i].get<double>();
+            }
+            return v;
+        };
+        set.initU = vec("U");
+        set.initEp = vec("ep");
+        set.initAb = vec("ab");
+        set.initThp = vec("thp");
+        set.initAh = vec("ah");
+        set.initThRef = vec("thRef");
+        set.initWpBar = num(q, "wpBar", 0);
+        set.initWpHinge = num(q, "wpHinge", 0);
+        set.hasInit = set.initU.size() > 0;
+    }
     if (a.contains("stages"))
         for (auto& g : a["stages"]) {
             Stage sg;
@@ -527,6 +547,29 @@ const char* bh_kinematic(int h) {
 }
 }
 extern "C" {
+const char* bh_state(int h) {
+    Session* S = get(h);
+    if (!S) return "{}";
+    const auto& A = S->A;
+    auto v = [](const VecX& x) { return std::vector<double>(x.data(), x.data() + x.size()); };
+    json j;
+    j["nd"] = A.m.ndof();
+    j["nb"] = (int)A.m.bars.size();
+    j["nh"] = (int)A.m.hinges.size();
+    j["U"] = v(A.U);
+    j["ep"] = v(A.st.ep);
+    j["ab"] = v(A.st.ab);
+    j["thp"] = v(A.st.thp);
+    j["ah"] = v(A.st.ah);
+    j["thRef"] = v(A.st.thRef);
+    j["wpBar"] = A.st.wpBar;
+    j["wpHinge"] = A.st.wpHinge;
+    j["lam"] = A.frames.empty() ? 0.0 : A.frames.back().lam;
+    j["stage"] = A.stage;
+    S->buf = j.dump();
+    return S->buf.c_str();
+}
+
 const char* bh_dof(int h) {
     Session* S = get(h);
     if (!S) return "{}";

@@ -35,6 +35,7 @@ self.onmessage = async (e) => {
       }
       result = core.result(h);
       frames = core.frames(h);
+      result.state = core.state(h);
     }
     const dof = core.dof(h);
     const cell = input.cell ? core.cell(h, input.cell) : null;

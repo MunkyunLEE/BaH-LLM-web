@@ -1203,6 +1203,8 @@ function renderControls() {
   $('matRho').value = m.rho ?? '';
   $('secT').value = s.sections['*'].thickness;
   $('undo').disabled = !st.can_undo;
+  $('expState').disabled = !st.can_save_state;
+  $('clearPre').hidden = !s.prestress;
   renderBH();
   renderExtras();
 }
@@ -2090,11 +2092,21 @@ function bind() {
     const d = await api('/api/export/spec');
     download(URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })), (d.geometry.name || 'model').replace(/\.obj$/i, '') + '.bah.json');
   };
+  $('expState').onclick = async () => {
+    try {
+      const d = await api('/api/export/state');
+      download(URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' })), (d.geometry.name || 'model').replace(/\.obj$/i, '') + '.state.json');
+    } catch (err) {
+      note(err.message, true);
+    }
+  };
+  $('clearPre').onclick = () => ops([{ op: 'clear_prestress' }]);
   $('impSpec').onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
     try {
-      const s = await api('/api/import/spec', { json: JSON.parse(await f.text()) });
+      const js = JSON.parse(await f.text());
+      const s = await api(js.kind === 'bah-state' ? '/api/import/state' : '/api/import/spec', { json: js });
       resetScene();
       await refresh(s);
       note(t('{f} 을(를) 열었습니다', { f: f.name }));

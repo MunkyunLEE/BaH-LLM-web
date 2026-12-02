@@ -73,6 +73,13 @@ This method is not from the papers; it is ported from the earlier Python impleme
 - Each direction is followed with the 2.5 algorithm for 60 steps to θ₀ + 0.9π (d·R)/max|d·R| (clipped to 0.001 … 2π−0.001), and the dihedral angles of the three chosen creases are drawn as 3D curves.
 - The yellow curve is the current analysis path (the kinematic path, or the per-step dihedral angles of a static/arc-length analysis). It shows how far the elastic path departs from the rigid folding bundle in grey.
 
+### 2.7 Multi-step static analysis and prestress (added in this implementation)
+As with Abaqus steps, the loads of the next step are applied to the state at the end of the previous step (deformation, bar forces, hinge moments, plastic history).
+- From step 2 on, prescribed displacements, forces and pressures are increments. Constraints and prescribed displacements of earlier steps are held where they are, and forces are kept.
+- Release: at the start of the step the reaction of that constraint is turned into an external force and ramped to 0 over the step. This gives the shape after letting go (springback, or the residual shape with plasticity).
+- Force-only steps use load-control Newton by default; at a limit point (snap) the total potential is minimised to reach the next stable equilibrium. Choose arc-length to follow unstable branches.
+- Save state: the end state of a static analysis is saved to a file; loading it starts a new analysis from that state (constraints held, the loads of that state kept as dead loads). A modal analysis then uses the tangent stiffness of that state (shape + stress stiffness + plastic history).
+
 ## 3. Results and plots
 
 - After every analysis the **step-energy** plot (total, bar US, fold UF, bend UB, plus plastic and contact when present) and the **step-force** plot appear. Modal analyses show eigenvalues or frequencies, kinematic analyses the driver dihedral angles.

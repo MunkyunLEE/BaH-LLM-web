@@ -36,6 +36,7 @@ const S = {
   worker: null,
   progress: { running: false },
   gen: 0,
+  prestress: null,
 };
 
 function stopWorker(msg) {
@@ -361,6 +362,9 @@ export function applyOps(spec0, ops, geo) {
       for (const it of spec.symmetry) it.at *= s;
       if (op.thickness) spec.sections['*'].thickness *= s;
       log.push(tl('형상 {v}배', { v: s }));
+    } else if (k === 'clear_prestress') {
+      spec.prestress = null;
+      log.push(tl('프리스트레스 상태 해제'));
     } else if (k === 'set_view') {
       spec.view = { ...(spec.view || {}), ...op };
       delete spec.view.op;
@@ -464,6 +468,7 @@ export function warnings(spec, geo) {
   const moving = spec.bcs.some((b) => b.value);
   const later = (spec.steps || []).some((q) => q.bcs.length || q.loads.length || q.release.length);
   if (!moving && !spec.loads.length && !later && ['static', 'arclength'].includes(st)) out.push(tl('하중이나 강제 변위가 없습니다'));
+  if (spec.prestress) out.push(tl('프리스트레스 상태에서 시작합니다 (출처 {s}, 스텝 {n} 끝, 최대 변위 {u} mm). 구속은 그 위치에 붙잡힌 채로, 그때의 하중은 고정 하중으로 유지됩니다', { s: spec.prestress.source, n: spec.prestress.stage || 1, u: spec.prestress.umax != null ? (+spec.prestress.umax).toPrecision(4) : '?' }));
   if ((spec.steps || []).length && !['static', 'arclength'].includes(st)) out.push(tl('스텝 2 이후는 정적·호장법 해석에서만 계산합니다'));
   if ((spec.steps || []).length && spec.bh.cycles > 0) out.push(tl('반복 하중은 스텝 1 에만 적용됩니다'));
   (spec.steps || []).forEach((q, k) => {
@@ -669,6 +674,7 @@ export function state(withView = true) {
     preview: preview(S.spec, S.geo),
     warnings: warnings(S.spec, S.geo),
     can_undo: S.undo.length > 0,
+    can_save_state: !!(S.result && S.result.kind === 'static' && S.result.result.state),
     result: S.result ? S.result.meta : null,
     stale: S.stale,
     solve_time: S.solveTime,
@@ -685,6 +691,7 @@ function setModel(geo, spec) {
   S.spec = spec || defaultSpec();
   S.spec.steps = S.spec.steps || [];
   S.spec.edit_step = Math.min(S.spec.edit_step || 1, S.spec.steps.length + 1);
+  S.prestress = null;
   S.undo = [];
   S.result = null;
   S.stale = false;
@@ -1105,6 +1112,8 @@ function buildMeta(res) {
     if (retries) notes.push(tl('증분 재시도 {n}회 (MERLIN2 방식 보폭 조절)', { n: retries }));
     if (S.spec.bh.contact && result.minDist && result.minDist[0] >= 0 && result.minDist[0] <= (S.spec.bh.gap || 0) * 1.0001) notes.push(tl('처음 형상에서 서로 다른 부품이 접촉 간격({g} mm) 이하로 붙어 있습니다. 누름판 등을 간격보다 조금 더 띄워 두세요', { g: S.spec.bh.gap }));
     if (result.status === 'contact_blocked' && S.spec.bh.contact) notes.push(tl('접촉 간격 {g} mm 로 해석했습니다. 막힌 곳이 더 접힐 수 없는 상태(겹겹이 납작해짐)가 아니라면, 간격이 작아 장벽이 가팔라서일 수 있으니 기하 접촉 아래 접촉 간격을 키워 다시 돌려 보세요', { g: +(S.spec.bh.gap || S.spec.sections['*'].thickness).toPrecision(4) }));
+    if ((result.notes || []).includes('from_initial_state')) notes.push(tl('프리스트레스 상태(불러온 변형·내력·소성 이력)에서 시작. 그 상태의 하중은 고정 하중으로 유지'));
+    if ((result.notes || []).includes('initial_state_mismatch')) notes.push(tl('불러온 상태의 절점·바·힌지 수가 지금 모델과 달라 처음 형상에서 시작했습니다'));
     const snaps = (result.notes || []).filter((q) => q === 'snap').length;
     if (snaps) notes.push(tl('하중 제어 스텝에서 극한점(스냅)을 만나 에너지 최소화로 다음 평형으로 넘긴 증분 {n}회', { n: snaps }));
     const emin = (result.notes || []).filter((q) => q === 'energy_min').length;
@@ -1113,6 +1122,7 @@ function buildMeta(res) {
     summary[tl('모드 수')] = count;
     summary[tl('강체 모드')] = result.rigid;
     notes.push(result.useMass ? tl('질량 포함 고유진동수 (집중 질량: 패널 질량을 꼭짓점과 중심점에 균등 분배)') : tl('K 만의 고유값'));
+    if (S.spec.prestress && S.prestress) notes.push(tl('프리스트레스 상태의 접선 강성(변형 형상 + 응력 강성 + 소성 이력)으로 계산'));
     if (S.spec.symmetry.length) notes.push(tl('대칭 조건이 있어 대칭 모드만 나옵니다'));
   } else {
     notes.push(tl('강체 패널 가정 (패널 휨 힌지를 구속으로 둠)'));
@@ -1251,11 +1261,13 @@ export async function api(path, opts = {}) {
     const kind = input.analysis.type === 'modal' ? 'modal' : input.analysis.type === 'kinematic' ? 'kinematic' : 'static';
     input.spaces = spaceInputs(S.spec);
     if (S.spec.bh.cell) input.cell = S.spec.bh.cell_vectors ? { vectors: S.spec.bh.cell_vectors } : {};
+    if (S.spec.prestress && S.prestress && kind !== 'kinematic') input.analysis.initial = S.prestress;
     const gen = S.gen;
     const d = await runWorker(kind, input);
     if (gen !== S.gen) throw new Error(tl('다른 모델을 불러와 해석을 중단했습니다'));
     if (kind === 'modal') d.result.useMass = input.analysis.useMass;
     S.result = buildResult(kind, input.analysis.type, d.model, d.result, d.frames, d.elapsed);
+    if (kind === 'modal' && input.analysis.initial) S.result.prestress = input.analysis.initial.U;
     S.result.spaces = {};
     input.spaces.forEach((q, i) => (S.result.spaces[q.key] = d.result.spaces[i]));
     S.stale = false;
@@ -1298,7 +1310,9 @@ export async function api(path, opts = {}) {
       fe.set(edgeKey(a, b), [a, b]);
     }
     const bars = m.bars && m.bars.length ? m.bars.map((b) => [b[0], b[1]]) : [...fe.values()];
-    return { nodes: m.nodes, tris: m.tris, lines: [], fedges: bars, hedges: (m.hinges || []).map((h) => [h.n[0], h.n[1]]), nInput: S.geo.nodes.length, orig: m.orig };
+    const U0 = res.kind === 'modal' && res.prestress ? res.prestress : null;
+    const nodes = U0 && U0.length === 3 * m.nodes.length ? m.nodes.map((x, i) => [x[0] + U0[3 * i], x[1] + U0[3 * i + 1], x[2] + U0[3 * i + 2]]) : m.nodes;
+    return { nodes, tris: m.tris, lines: [], fedges: bars, hedges: (m.hinges || []).map((h) => [h.n[0], h.n[1]]), nInput: S.geo.nodes.length, orig: m.orig };
   }
   if (p === '/api/result/frame') {
     const res = S.result;
@@ -1339,9 +1353,33 @@ export async function api(path, opts = {}) {
     return { llm: llm.publicConfig(S.llm), status: await llm.status(S.llm) };
   }
   if (p === '/api/llm/test') return { test: await llm.test(S.llm) };
-  if (p === '/api/export/spec') return { geometry: S.geo, spec: S.spec };
+  if (p === '/api/export/spec') return S.spec.prestress && S.prestress ? { geometry: S.geo, spec: S.spec, state: S.prestress } : { geometry: S.geo, spec: S.spec };
+  if (p === '/api/export/state') {
+    need();
+    if (!S.result || S.result.kind !== 'static' || !S.result.result.state) throw new Error(tl('저장할 정적 해석 결과가 없습니다'));
+    const r = S.result;
+    return { kind: 'bah-state', version: 1, geometry: S.geo, spec: S.spec, state: r.result.state, info: { source: S.geo.name, umax: r.values ? r.values.umax : null, lam: r.result.state.lam, stage: r.result.state.stage + 1, frames: r.count } };
+  }
+  if (p === '/api/import/state') {
+    const d = body.json || body;
+    if (!d || d.kind !== 'bah-state' || !d.state || !d.geometry) throw new Error(tl('상태 파일이 아닙니다'));
+    const sp = clone(d.spec);
+    const gone = new Set((sp.steps || []).flatMap((q) => q.release || []));
+    const held = sp.bcs.concat(...(sp.steps || []).map((q) => q.bcs)).filter((b) => !gone.has(b.id));
+    sp.bcs = held.map((b) => ({ ...b, value: 0, name: b.value ? tl('붙잡힘 ({v})', { v: b.name || b.id }) : b.name }));
+    sp.loads = [];
+    sp.steps = [];
+    sp.edit_step = 1;
+    sp.plots = [];
+    sp.prestress = { source: (d.info && d.info.source) || d.geometry.name || '', umax: d.info ? d.info.umax : null, lam: d.info ? d.info.lam : null, stage: d.info ? d.info.stage : 1 };
+    setModel(d.geometry, sp);
+    S.prestress = d.state;
+    return state();
+  }
   if (p === '/api/import/spec') {
     setModel(body.geometry, body.spec);
+    if (body.state && body.spec && body.spec.prestress) S.prestress = body.state;
+    else if (S.spec.prestress) S.spec.prestress = null;
     return state();
   }
   throw new Error(tl('알 수 없는 요청: {v}', { v: p }));

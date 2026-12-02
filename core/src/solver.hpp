@@ -45,6 +45,9 @@ struct Settings {
     std::vector<double> targets;
     int kinSteps = 60;
     std::vector<Stage> stages;
+    bool hasInit = false;
+    VecX initU, initEp, initAb, initThp, initAh, initThRef;
+    double initWpBar = 0, initWpHinge = 0;
 };
 
 struct Frame {
@@ -90,7 +93,7 @@ struct Analysis {
     VecX Fbase, Rrel, Uhold, Ustage;
     State Sstage;
     PressureLoad plBase;
-    bool hasBase = false;
+    bool hasBase = false, fromInit = false;
     std::vector<std::string> stageStatus;
     std::vector<int> stageEnd;
     bool beginStage(int k);

@@ -32,6 +32,8 @@ A bar-and-hinge origami simulator that computes in the browser. The MERLIN2 MATL
 | Modal | Eigenvalues of the stiffness matrix K alone (no mass), or K φ = ω² M φ (lumped mass) |
 | Degrees of freedom | Rank of the rigid-panel constraint Jacobian → mechanisms and self-stress states (shown in every result summary) |
 | Unit cell DOF (optional) | Uniform modes only: the repeat of the pattern is found automatically (or given as vectors) and every cell must fold the same way, including curling into cylinders. Leaves out modes that only come from the sheet boundary |
+| Multi-step static | Abaqus-like steps: each step continues from the end state of the previous one; prescribed displacements and forces are increments, earlier constraints are held, constraints can be released (reaction ramped to 0, springback / residual shape) |
+| Prestress state | Save the end state of a static run (deformation, bar forces, hinge moments, plastic history) and start a new run or a modal analysis from it (tangent stiffness of the deformed, stressed state) |
 | Kinematics (rigid folding) | Folding path driving creases to target dihedral angles; mechanism modes when there are no drivers |
 | Solution space | 3D plot of the dihedral angles of three chosen creases (bundle of rigid folding paths + the analysis path) |
 

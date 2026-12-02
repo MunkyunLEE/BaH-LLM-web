@@ -63,6 +63,7 @@
       <button id="solve" class="primary">해석 실행</button>
       <button id="cancelSolve" class="danger" type="button" hidden>해석 강제 중단</button>
       <div class="row two"><button id="expSpec" class="ghost" type="button">스펙 JSON 저장</button><label class="file mini"><input type="file" id="impSpec" accept=".json"><span>스펙 JSON 열기</span></label></div>
+      <div class="row two"><button id="expState" class="ghost" type="button" disabled title="정적 해석이 끝난 상태(변형, 바 축력·힌지 모멘트, 소성 이력)를 파일로 저장. 스펙 JSON 열기로 불러오면 그 상태에서 새 해석(모달, 추가 하중)을 시작">상태 저장 (프리스트레스)</button><button id="clearPre" class="ghost" type="button" hidden>프리스트레스 해제</button></div>
       <div id="solveMsg" class="info"></div>
     </section>
   </aside>

@@ -4,11 +4,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CLI = os.path.join(HERE, '..', '..', 'core', 'build', 'bhcli')
 
 
-def run(d, tag):
+def run(d, tag, mode=None):
     p = f'/tmp/steps_{tag}.json'
     json.dump(d, open(p, 'w'))
-    subprocess.run([CLI, p, f'/tmp/steps_{tag}'], check=True, stderr=subprocess.DEVNULL, timeout=600)
+    subprocess.run([CLI, p, f'/tmp/steps_{tag}'] + ([mode] if mode else []), check=True, stderr=subprocess.DEVNULL, timeout=600)
     r = json.load(open(f'/tmp/steps_{tag}_result.json'))
+    if mode:
+        return r, None
     f = np.fromfile(f'/tmp/steps_{tag}_frames.bin').reshape(-1, r['stride'])
     return r, f
 
@@ -57,6 +59,33 @@ r6, f6 = run(e, 'plastic')
 out['plastic_residual_max_U'] = float(np.abs(f6[-1, :nd]).max())
 out['plastic_Wp'] = r6['Wp'][-1]
 ok &= out['plastic_residual_max_U'] > 1 and out['plastic_Wp'] > 0
+
+h = copy.deepcopy(mp)
+h['displacements'] = half
+h['analysis']['dispStep'] = 50
+rA, fA = run(h, 'stateA')
+sA = json.load(open('/tmp/steps_stateA_state.json'))
+g = copy.deepcopy(h)
+g['analysis']['initial'] = sA
+rB, fB = run(g, 'stateB')
+out['state_continue'] = rel(f1[-1, :nd], fB[-1, :nd])
+ok &= out['state_continue'] < 1e-8 and 'from_initial_state' in rB['notes']
+
+m0 = copy.deepcopy(mp)
+m0['analysis']['type'] = 'modal'
+rz, _ = run(m0, 'mflat', 'modal')
+sF = json.load(open('/tmp/steps_one_state.json'))
+z0 = copy.deepcopy(sF)
+z0['U'] = [0.0] * len(z0['U'])
+m1 = copy.deepcopy(m0)
+m1['analysis']['initial'] = z0
+rq, _ = run(m1, 'mzero', 'modal')
+m2 = copy.deepcopy(m0)
+m2['analysis']['initial'] = sF
+rp, _ = run(m2, 'mpre', 'modal')
+out['modal_flat_hz'] = [round(v, 3) for v in rz['freq'][:3]]
+out['modal_prestress_hz'] = [round(v, 3) for v in rp['freq'][:3]]
+ok &= np.allclose(rq['freq'][:6], rz['freq'][:6]) and rp['freq'][0] > rz['freq'][0]
 
 print(json.dumps(out, indent=1))
 print("OK" if ok else "FAIL")
