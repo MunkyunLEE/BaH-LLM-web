@@ -190,6 +190,39 @@ bool parse(const json& j, Input& in, Settings& set, std::string& err) {
             r.value = num(s, "value", 0);
             set.stop.push_back(r);
         }
+    if (a.contains("stages"))
+        for (auto& g : a["stages"]) {
+            Stage sg;
+            sg.type = str(g, "type", sg.type);
+            sg.incr = std::max(1, inum(g, "increments", sg.incr));
+            sg.lamMax = num(g, "lamMax", sg.lamMax);
+            sg.lambda0 = num(g, "lambda0", sg.lambda0);
+            if (g.contains("displacements"))
+                for (auto& d : g["displacements"]) {
+                    std::array<double, 3> v;
+                    for (int q = 0; q < 3; q++) v[q] = d[q + 1].is_number() ? d[q + 1].get<double>() : std::nan("");
+                    sg.disp.push_back({d[0].get<int>(), v});
+                }
+            if (g.contains("forces"))
+                for (auto& f : g["forces"]) sg.forces.push_back({f[0].get<int>(), Vec3(numOr(f[1], 0), numOr(f[2], 0), numOr(f[3], 0))});
+            if (g.contains("release"))
+                for (auto& r : g["release"]) sg.release.push_back({r[0].get<int>(), (int)numOr(r[1], 0), (int)numOr(r[2], 0), (int)numOr(r[3], 0)});
+            if (g.contains("supports"))
+                for (auto& r : g["supports"]) sg.fix.push_back({r[0].get<int>(), (int)numOr(r[1], 0), (int)numOr(r[2], 0), (int)numOr(r[3], 0)});
+            if (g.contains("pressures"))
+                for (auto& p : g["pressures"]) {
+                    Pressure pr;
+                    if (p.contains("faces"))
+                        for (auto& f : p["faces"]) pr.faces.push_back(f.get<int>());
+                    pr.p = num(p, "p", 0);
+                    pr.local = str(p, "mode", "global") == "local";
+                    if (p.contains("dir") && p["dir"].is_array()) pr.dir = Vec3(numOr(p["dir"][0], 0), numOr(p["dir"][1], 0), numOr(p["dir"][2], -1));
+                    if (p.contains("flip"))
+                        for (auto& f : p["flip"]) pr.flip.push_back(f.get<int>());
+                    sg.pressures.push_back(pr);
+                }
+            set.stages.push_back(sg);
+        }
     if (a.contains("drivers"))
         for (auto& d : a["drivers"]) set.drivers.push_back(d.get<int>());
     if (a.contains("driverEdges"))
@@ -273,7 +306,7 @@ std::string lastMsg;
 json frameScalars(const Analysis& A) {
     json j;
     std::vector<double> lam, s, US, UF, UB, UE, Wp, Uc, Wext, md;
-    std::vector<int> it, cp;
+    std::vector<int> it, cp, sg;
     for (auto& f : A.frames) {
         lam.push_back(f.lam);
         s.push_back(f.s);
@@ -286,6 +319,7 @@ json frameScalars(const Analysis& A) {
         Wext.push_back(f.Wext);
         it.push_back(f.iters);
         cp.push_back(f.contactPairs);
+        sg.push_back(f.stage);
         md.push_back(std::isfinite(f.minDist) ? f.minDist : -1);
     }
     j["lam"] = lam;
@@ -300,6 +334,16 @@ json frameScalars(const Analysis& A) {
     j["iters"] = it;
     j["contactPairs"] = cp;
     j["minDist"] = md;
+    j["stage"] = sg;
+    if (!A.set.stages.empty()) {
+        std::vector<int> ends = A.stageEnd;
+        std::vector<std::string> sts = A.stageStatus;
+        ends.push_back((int)A.frames.size() - 1);
+        sts.push_back(A.status);
+        j["stageEnd"] = ends;
+        j["stageStatus"] = sts;
+        j["stages"] = (int)A.set.stages.size() + 1;
+    }
     return j;
 }
 
@@ -388,6 +432,8 @@ const char* bh_status(int h) {
     j["dspmvd"] = S->A.dspmvd;
     j["leg"] = S->A.leg;
     j["legs"] = (int)S->A.legEnd.size();
+    j["stage"] = S->A.stage;
+    j["stages"] = (int)S->A.set.stages.size() + 1;
     S->buf = j.dump();
     return S->buf.c_str();
 }

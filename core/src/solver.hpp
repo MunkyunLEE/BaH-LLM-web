@@ -11,6 +11,17 @@ struct StopRule {
     double value = 0;
 };
 
+struct Stage {
+    std::string type = "auto";
+    int incr = 100;
+    double lamMax = 1;
+    double lambda0 = -1;
+    std::vector<std::pair<int, std::array<double, 3>>> disp;
+    std::vector<std::pair<int, Vec3>> forces;
+    std::vector<Pressure> pressures;
+    std::vector<std::array<int, 4>> release, fix;
+};
+
 struct Settings {
     std::string type = "displacement";
     int dispStep = 100;
@@ -33,13 +44,14 @@ struct Settings {
     std::vector<std::array<int, 2>> driverEdges;
     std::vector<double> targets;
     int kinSteps = 60;
+    std::vector<Stage> stages;
 };
 
 struct Frame {
     VecX U;
     double lam = 0, s = 0;
     double US = 0, UF = 0, UB = 0, UE = 0, Wp = 0, Uc = 0, Wext = 0;
-    int iters = 0, contactPairs = 0;
+    int iters = 0, contactPairs = 0, stage = 0;
     double minDist = INF;
     VecX Fimp, Eb, Ef, Ebd, Sx, Ab, Ah;
 };
@@ -74,6 +86,17 @@ struct Analysis {
     VecX Fprev;
     VecX Uprev;
     double Wext = 0;
+    int stage = 0, frame0 = 0;
+    VecX Fbase, Rrel, Uhold, Ustage;
+    State Sstage;
+    PressureLoad plBase;
+    bool hasBase = false;
+    std::vector<std::string> stageStatus;
+    std::vector<int> stageEnd;
+    bool beginStage(int k);
+    VecX pattern(const VecX& Uc, std::vector<Trip>* Kp);
+    int nodeIdx(int orig) const;
+    void finishLam();
 
     void setup(const Input& in, const Settings& s);
     void step(int maxIncr);
@@ -83,6 +106,7 @@ struct Analysis {
     bool stopNow(const VecX& Uc) const;
     void stepForce();
     void stepDisp();
+    void stepLoad();
     double potential(const VecX& Uc, double lam);
     bool minimize(VecX& Uc, double lam, int& iters);
     int nMin = 0;

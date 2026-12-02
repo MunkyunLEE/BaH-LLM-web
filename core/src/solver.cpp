@@ -116,6 +116,13 @@ void Analysis::setup(const Input& in, const Settings& s) {
     U = VecX::Zero(nd);
     Uprev = U;
     Fprev = VecX::Zero(nd);
+    Fbase = VecX::Zero(nd);
+    Rrel = VecX::Zero(nd);
+    Uhold = VecX::Zero(nd);
+    Ustage = U;
+    Sstage = st;
+    frame0 = 0;
+    stage = 0;
     if (set.type == "force") {
         bl = set.lambda0;
         lmd = 0;
@@ -154,6 +161,15 @@ void Analysis::setup(const Input& in, const Settings& s) {
 
 VecX Analysis::fext(const VecX& Uc, double scale, std::vector<Trip>* Kp) {
     VecX f = scale * F;
+    if (stage > 0) f += Fbase + (1 - scale) * Rrel;
+    if (hasBase) {
+        VecX fp;
+        std::vector<Trip> T;
+        pressureForce(m, plBase, Uc, fp, Kp ? &T : nullptr);
+        f += fp;
+        if (Kp)
+            for (auto& t : T) Kp->push_back(t);
+    }
     if (hasPressure) {
         VecX fp;
         std::vector<Trip> T;
@@ -163,6 +179,23 @@ VecX Analysis::fext(const VecX& Uc, double scale, std::vector<Trip>* Kp) {
             for (auto& t : T) Kp->emplace_back(t.row(), t.col(), scale * t.value());
     }
     return f;
+}
+
+VecX Analysis::pattern(const VecX& Uc, std::vector<Trip>* Kp) {
+    VecX f = F;
+    if (stage > 0) f -= Rrel;
+    if (hasPressure) {
+        VecX fp;
+        pressureForce(m, pl, Uc, fp, Kp);
+        f += fp;
+    }
+    return f;
+}
+
+int Analysis::nodeIdx(int orig) const {
+    for (int i = 0; i < (int)m.orig.size(); i++)
+        if (m.orig[i] == orig) return i;
+    return -1;
 }
 
 void Analysis::evalSystem(const VecX& Uc, double lam, VecX& R, SpMat& K, ContactInfo* ci) {
@@ -191,6 +224,7 @@ Frame Analysis::record(const VecX& Uc, double lam, double s, int iters) {
     fr.lam = lam;
     fr.s = s;
     fr.iters = iters;
+    fr.stage = stage;
     VecX IF;
     ElemOut o;
     internal(m, Uc, st, IF, nullptr, &o, false);
@@ -270,7 +304,7 @@ void Analysis::stepForce() {
         iter++;
         VecX R;
         SpMat K;
-        VecX Fu = fext(U, 1.0, nullptr);
+        VecX Fu = pattern(U, nullptr);
         evalSystem(U, lmd, R, K, nullptr);
         MatX MRS(nd, 2);
         MRS.col(0) = Fu;
@@ -323,9 +357,9 @@ void Analysis::stepForce() {
             lmd = Fhis[k - 1];
             st = Shis[k - 1];
         } else {
-            U.setZero();
+            U = Ustage;
             lmd = 0;
-            st = initState(m);
+            st = Sstage;
         }
         notes.push_back("reduce_radius");
         if (bl < 1e-14) {
@@ -335,6 +369,7 @@ void Analysis::stepForce() {
         return;
     }
     if (iter < 3) bl *= 1.5;
+    if (!set.stages.empty() && set.lamMax > 0 && std::abs(lmd) > set.lamMax) finishLam();
     VecX IF;
     ElemOut o;
     internal(m, U, st, IF, nullptr, &o, false);
@@ -347,7 +382,7 @@ void Analysis::stepForce() {
     Uhis.push_back(U);
     Fhis.push_back(lmd);
     Shis.push_back(st);
-    if ((int)frames.size() > icrm) frames.resize(icrm);
+    if ((int)frames.size() > frame0 + icrm) frames.resize(frame0 + icrm);
     frames.push_back(record(U, lmd, lmd, iter));
 }
 
@@ -408,7 +443,7 @@ void Analysis::stepDisp() {
     double err = 1;
     if (!fail) {
         U += pred;
-        for (int i : fixed) U[i] = 0;
+        for (int i : fixed) U[i] = Uhold[i];
         while (err > set.tol && iter < set.maxIter) {
             iter++;
             VecX R;
@@ -433,7 +468,7 @@ void Analysis::stepDisp() {
     if (bad && !fail && ct && !follower) {
         st = sbak;
         VecX Um = Ubak + pred;
-        for (int i : fixed) Um[i] = 0;
+        for (int i : fixed) Um[i] = Uhold[i];
         int it2 = 0;
         if (minimize(Um, sNew, it2)) {
             U = Um;
@@ -457,8 +492,8 @@ void Analysis::stepDisp() {
             st = sbak;
         } else {
             int k = std::max(icrm, 1);
-            U = (int)Uhis.size() >= k ? Uhis[k - 1] : VecX::Zero(nd);
-            st = (int)Shis.size() >= k ? Shis[k - 1] : initState(m);
+            U = (int)Uhis.size() >= k ? Uhis[k - 1] : Ustage;
+            st = (int)Shis.size() >= k ? Shis[k - 1] : Sstage;
         }
         notes.push_back("retry");
         return;
@@ -560,11 +595,246 @@ void Analysis::step(int maxIncr) {
             stepForce();
         else if (set.type == "displacement")
             stepDisp();
+        else if (set.type == "load")
+            stepLoad();
         else {
             done = true;
             status = "not_incremental";
         }
+        if (done && stage < (int)set.stages.size() && (status == "completed" || status == "load_reached")) beginStage(stage + 1);
     }
+}
+
+void Analysis::stepLoad() {
+    double target = set.lamMax > 0 ? set.lamMax : 1.0;
+    if (lmd >= target - 1e-12) {
+        done = true;
+        status = "load_reached";
+        return;
+    }
+    if (icrm >= 4 * set.maxIcr) {
+        done = true;
+        status = "max_increments";
+        return;
+    }
+    if (bl <= 0) bl = target / set.maxIcr;
+    double lt = std::min(lmd + bl, target);
+    icrm++;
+    VecX Ubak = U;
+    int iter = 0;
+    double err = 1;
+    bool ok = false;
+    while (iter < set.maxIter) {
+        iter++;
+        VecX R;
+        SpMat K;
+        evalSystem(U, lt, R, K, nullptr);
+        MatX sol;
+        if (!solveFree(K, free, R, sol, !follower)) break;
+        VecX dU = sol.col(0);
+        err = 0;
+        for (int i : free) err += dU[i] * dU[i];
+        err = std::sqrt(err);
+        if (!std::isfinite(err) || err > 1e8) break;
+        double a = 1;
+        if (ct) a = std::min(1.0, ct->stepSize(m, current(m, U), dU));
+        U += a * dU;
+        if (err < set.tol && a >= 1) {
+            ok = true;
+            break;
+        }
+    }
+    if (!ok) {
+        U = Ubak;
+        icrm--;
+        bl *= 0.5;
+        attmpts++;
+        notes.push_back("retry");
+        if (bl < 1e-10 * target || attmpts > 60) {
+            done = true;
+            status = "no_convergence";
+        }
+        return;
+    }
+    lmd = lt;
+    if (iter < 5) bl = std::min(bl * 1.5, 4 * target / set.maxIcr);
+    VecX IF;
+    ElemOut o;
+    internal(m, U, st, IF, nullptr, &o, false);
+    commitState(m, st, o);
+    if ((int)frames.size() > frame0 + icrm) frames.resize(frame0 + icrm);
+    frames.push_back(record(U, lmd, lmd, iter));
+}
+
+void Analysis::finishLam() {
+    double target = lmd > 0 ? set.lamMax : -set.lamMax;
+    VecX Ut = U;
+    for (int it = 0; it < set.maxIter; it++) {
+        VecX R;
+        SpMat K;
+        evalSystem(Ut, target, R, K, nullptr);
+        MatX sol;
+        if (!solveFree(K, free, R, sol, !follower)) return;
+        double e = 0;
+        for (int i : free) e += sol(i, 0) * sol(i, 0);
+        Ut += sol.col(0);
+        if (!std::isfinite(e)) return;
+        if (std::sqrt(e) < set.tol) {
+            U = Ut;
+            lmd = target;
+            return;
+        }
+    }
+}
+
+bool Analysis::beginStage(int k) {
+    if (k < 1 || k > (int)set.stages.size()) return false;
+    int nd = m.ndof();
+    const Stage& sg = set.stages[k - 1];
+    stageStatus.push_back(status);
+    stageEnd.push_back((int)frames.size() - 1);
+    double le = set.type == "displacement" ? 1.0 : lmd;
+    Fbase += le * F + (1 - le) * Rrel;
+    for (size_t t = 0; t < pl.tri.size(); t++) {
+        plBase.tri.push_back(pl.tri[t]);
+        plBase.p.push_back(le * pl.p[t]);
+        plBase.local.push_back(pl.local[t]);
+        plBase.dir.push_back(pl.dir[t]);
+        plBase.A0.push_back(pl.A0[t]);
+    }
+    hasBase = !plBase.tri.empty();
+    stage = k;
+    F = VecX::Zero(nd);
+    Rrel = VecX::Zero(nd);
+    pl = PressureLoad();
+    hasPressure = false;
+    VecX IF;
+    ElemOut o;
+    internal(m, U, st, IF, nullptr, &o, false);
+    if (ct) {
+        VecX g = VecX::Zero(nd);
+        ct->add(m, current(m, U), g, nullptr);
+        IF += g;
+    }
+    VecX r = IF - fext(U, 0.0, nullptr);
+    std::set<int> held(fixed.begin(), fixed.end());
+    for (int i : imp) held.insert(i);
+    std::set<int> was = held;
+    std::map<int, double> dU;
+    for (auto& rl : sg.release) {
+        int i = nodeIdx(rl[0]);
+        if (i < 0) continue;
+        for (int q = 0; q < 3; q++)
+            if (rl[q + 1]) held.erase(3 * i + q);
+    }
+    for (auto& fx : sg.fix) {
+        int i = nodeIdx(fx[0]);
+        if (i < 0) continue;
+        for (int q = 0; q < 3; q++)
+            if (fx[q + 1]) held.insert(3 * i + q);
+    }
+    for (auto& d : sg.disp) {
+        int i = nodeIdx(d.first);
+        if (i < 0) continue;
+        for (int q = 0; q < 3; q++)
+            if (std::isfinite(d.second[q])) {
+                if (d.second[q] == 0)
+                    held.insert(3 * i + q);
+                else {
+                    dU[3 * i + q] = d.second[q];
+                    held.erase(3 * i + q);
+                }
+            }
+    }
+    for (size_t p = 0; p < m.panels.size() && p < m.panelCtr.size(); p++) {
+        int c = m.panelCtr[p];
+        const auto& P = m.panels[p];
+        if (c < 0 || P.empty()) continue;
+        for (int q = 0; q < 3; q++) {
+            int ci = 3 * c + q;
+            bool allHeld = true, allSame = true;
+            auto it0 = dU.find(3 * P[0] + q);
+            double u0 = it0 == dU.end() ? 0 : it0->second;
+            for (int v : P) {
+                if (!held.count(3 * v + q)) allHeld = false;
+                auto it = dU.find(3 * v + q);
+                if (it == dU.end() || std::abs(it->second - u0) > 1e-12 * std::abs(u0)) allSame = false;
+            }
+            if (allHeld)
+                held.insert(ci);
+            else if (allSame && u0 != 0) {
+                held.erase(ci);
+                dU[ci] = u0;
+            } else if (held.count(ci))
+                held.erase(ci);
+        }
+    }
+    for (int i : was)
+        if (!held.count(i) && !dU.count(i)) Rrel[i] = r[i];
+    fixed.clear();
+    imp.clear();
+    free.clear();
+    for (int i = 0; i < nd; i++) {
+        if (dU.count(i))
+            imp.push_back(i);
+        else if (held.count(i))
+            fixed.push_back(i);
+        else
+            free.push_back(i);
+    }
+    Uhold = U;
+    Ubar = U;
+    for (auto& kv : dU) Ubar[kv.first] += kv.second;
+    for (auto& f : sg.forces) {
+        int i = nodeIdx(f.first);
+        if (i >= 0) F.segment<3>(3 * i) += f.second;
+    }
+    if (!sg.pressures.empty()) {
+        pl = buildPressure(m, sg.pressures);
+        hasPressure = !pl.tri.empty();
+    }
+    follower = false;
+    for (int l : pl.local)
+        if (l) follower = true;
+    for (int l : plBase.local)
+        if (l) follower = true;
+    std::string ty = sg.type;
+    if (ty == "auto") ty = dU.empty() ? "load" : "displacement";
+    if (ty == "arclength") ty = "force";
+    set.type = ty;
+    set.dispStep = std::max(1, sg.incr);
+    set.maxIcr = std::max(1, sg.incr);
+    set.lamMax = sg.lamMax;
+    if (sg.lambda0 > 0) set.lambda0 = sg.lambda0;
+    set.cycles = 0;
+    frame0 = (int)frames.size() - 1;
+    icrm = 0;
+    lmd = 0;
+    bl = ty == "load" ? set.lamMax / set.maxIcr : set.lambda0;
+    Uhis.clear();
+    Fhis.clear();
+    Shis.clear();
+    Ustage = U;
+    Sstage = st;
+    leg = 0;
+    legEnd.clear();
+    legEnd.push_back(Ubar);
+    legStart = U;
+    Fdsp = (Ubar - U) / set.dispStep;
+    dspmvd = 0;
+    mv = 1;
+    damping = 1;
+    attmpts = 0;
+    ctBlocked = 0;
+    done = false;
+    status.clear();
+    notes.push_back("stage_" + std::to_string(k + 1));
+    if (ty != "displacement" && !dU.empty()) notes.push_back("force_mode_ignores_nonzero_displacement");
+    if (ty != "displacement" && F.norm() == 0 && !hasPressure && Rrel.norm() == 0) {
+        done = true;
+        status = "completed";
+    }
+    return true;
 }
 
 std::string Analysis::modal(std::vector<double>& eig, std::vector<VecX>& shapes, int& rigid) {
