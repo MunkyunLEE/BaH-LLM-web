@@ -314,7 +314,7 @@ void Analysis::stepForce() {
         if (dbg()) std::fprintf(stderr, "  icrm %d iter %d err %.10g dl %.10g\n", icrm, iter, err, dl);
         if (err > 1e8) break;
     }
-    if (iter > 15 || !std::isfinite(err)) {
+    if (iter > 15 || !(err <= set.tol)) {
         bl /= 2;
         icrm--;
         int k = std::max(icrm, 1);
