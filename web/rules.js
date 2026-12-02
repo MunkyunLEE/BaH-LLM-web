@@ -873,8 +873,40 @@ export function parse(text, geo, spec, picked, ctx = {}) {
   const driveAll = new RegExp(V.DRIVE).test(text.toLowerCase());
   const cellVecs = cellVectors(text.toLowerCase());
   let cellDone = false;
-  for (const cl of splitClauses(text)) {
+  const nSteps = ((spec && spec.steps) || []).length;
+  let cur = null;
+  for (let cl of splitClauses(text)) {
+    const pre = [];
+    let mm = cl.match(new RegExp(V.STEPADD, 'i'));
+    if (mm) {
+      pre.push({ op: 'add_step' });
+      cl = (cl.slice(0, mm.index) + ' ' + cl.slice(mm.index + mm[0].length)).trim();
+      cur = null;
+    }
+    mm = cl.match(new RegExp(V.STEPNEXT, 'i'));
+    if (mm) {
+      cur = nSteps + 2;
+      cl = (cl.slice(0, mm.index) + ' ' + cl.slice(mm.index + mm[0].length)).trim();
+    } else {
+      mm = cl.match(new RegExp(V.STEPN, 'i'));
+      if (mm) {
+        cur = +(mm[1] || mm[2]);
+        cl = (cl.slice(0, mm.index) + ' ' + cl.slice(mm.index + mm[0].length)).trim();
+      }
+    }
+    const rel = [...cl.matchAll(new RegExp('(?<![a-z])(bc\\d+)\\s*(?:을|를)?\\s*(?:' + V.RELEASE + ')|(?:' + V.RELEASE + ')\\s+(?:the\\s+)?(?:support\\s+|constraint\\s+)?(bc\\d+)(?![a-z\\d])', 'gi'))];
+    for (const q of rel) pre.push({ op: 'release', id: (q[1] || q[2]).toLowerCase(), ...(cur ? { step: cur } : {}) });
+    if (rel.length) for (const q of rel) cl = cl.replace(q[0], ' ').trim();
+    all.push(...pre);
+    if (pre.length) msgs.push(...pre.map((o) => (o.op === 'add_step' ? tl('스텝 추가') : tl('구속 {v} 풀기', { v: o.id }))));
+    if (!cl) continue;
     const r = parseClause(cl, geo, spec, { ...ctx, picked, driveAll, cellVecs, cellDone }, info);
+    if (cur) {
+      for (const o of r.ops) {
+        if (['add_bc', 'add_load'].includes(o.op) && o.step === undefined) o.step = cur;
+        else if (o.op === 'set_step' && o.step === undefined && !('type' in o) && !('modes' in o) && !('imperfection' in o)) o.step = cur;
+      }
+    }
     if (r.ops.some((o) => o.op === 'set_bh' && 'cell' in o)) cellDone = true;
     all.push(...r.ops);
     msgs.push(...r.msgs);

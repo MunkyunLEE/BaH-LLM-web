@@ -17,6 +17,8 @@ export function defaultSpec() {
     loads: [],
     symmetry: [],
     step: { type: 'static', increments: 100, modes: 6, imperfection: 0, lam_max: 1 },
+    steps: [],
+    edit_step: 1,
     plots: [],
     axes: {},
   };
@@ -63,6 +65,22 @@ const vec = (v, f) => {
   return v.map((x) => num(x, f));
 };
 
+const STEP_TYPES = ['auto', 'load', 'arclength'];
+const tagged = (spec, key) => spec[key].map((x) => [x, 1]).concat(...(spec.steps || []).map((q, k) => q[key].map((x) => [x, k + 2])));
+const allBcs = (spec) => spec.bcs.concat(...(spec.steps || []).map((q) => q.bcs));
+const allLoads = (spec) => spec.loads.concat(...(spec.steps || []).map((q) => q.loads));
+function stepTarget(spec, op) {
+  spec.steps = spec.steps || [];
+  const n = op.step !== undefined && op.step !== null ? Math.round(num(op.step, 'step')) : spec.edit_step || 1;
+  if (n <= 1) return null;
+  if (n > spec.steps.length + 2) throw new Error(tl('스텝 {n} 이 없습니다 (지금 스텝 {m}개)', { n, m: spec.steps.length + 1 }));
+  if (n === spec.steps.length + 2) spec.steps.push(newStep());
+  return spec.steps[n - 2];
+}
+function newStep() {
+  return { type: 'auto', increments: 50, lam_max: 1, bcs: [], loads: [], release: [] };
+}
+
 const BC_TYPES = { fixed: [1, 2, 3], pinned: [1, 2, 3], encastre: [1, 2, 3] };
 const SYM = { xsymm: 'x', ysymm: 'y', zsymm: 'z' };
 const AXN = { x: 0, y: 1, z: 2 };
@@ -99,6 +117,7 @@ export function applyOps(spec0, ops, geo) {
     if (k === 'add_bc') {
       const t = String(op.type || '').toLowerCase();
       if (SYM[t]) {
+        if ((op.step || spec.edit_step || 1) > 1) throw new Error(tl('대칭면은 첫 스텝에서만 줄 수 있습니다'));
         const sel = op.select || { plane: { axis: SYM[t], at: 'min' } };
         const at = op.at ?? planeCoord(g, sel, SYM[t]);
         spec.symmetry.push({ id: nextId(spec.symmetry, 'sy'), axis: SYM[t], at });
@@ -119,13 +138,15 @@ export function applyOps(spec0, ops, geo) {
       if (g && !resolve(g, sel).length) throw new Error(tl('구속 대상 절점이 0개입니다: {v}', { v: describe(sel) }));
       const value = num(op.value ?? 0, 'value');
       if (value !== 0 && dofs.length !== 1) throw new Error(tl('강제 변위는 한 방향(x, y, z 중 하나)씩 지정하세요'));
-      const item = { id: nextId(spec.bcs, 'bc'), name: op.name || (value ? '강제 변위' : t === 'pinned' ? '핀' : '구속'), select: sel, dofs, value };
-      spec.bcs.push(item);
-      log.push(tl('구속 추가 {v}', { v: item.id }));
+      const tgt = stepTarget(spec, op);
+      const item = { id: nextId(allBcs(spec), 'bc'), name: op.name || (value ? '강제 변위' : t === 'pinned' ? '핀' : '구속'), select: sel, dofs, value };
+      (tgt ? tgt.bcs : spec.bcs).push(item);
+      log.push(tgt ? tl('스텝 {s} 구속 추가 {v}', { s: spec.steps.indexOf(tgt) + 2, v: item.id }) : tl('구속 추가 {v}', { v: item.id }));
     } else if (k === 'add_load') {
       const t = String(op.type || 'force').toLowerCase();
       if (!['force', 'pressure', 'gravity'].includes(t)) throw new Error(t === 'moment' ? tl('바-힌지 모델에는 회전 자유도가 없어 모멘트 하중을 줄 수 없습니다') : tl('알 수 없는 하중 종류: {v}', { v: t }));
-      const item = { id: nextId(spec.loads, 'ld'), type: t, name: op.name || t };
+      const tgt = stepTarget(spec, op);
+      const item = { id: nextId(allLoads(spec), 'ld'), type: t, name: op.name || t };
       if (t === 'force') {
         item.vector = vec(op.vector, 'vector');
         item.select = op.select || { all: true };
@@ -142,8 +163,51 @@ export function applyOps(spec0, ops, geo) {
         item.vector = vec(op.vector || [0, 0, -G0], 'vector');
       }
       if (g && item.select && !resolve(g, item.select).length) throw new Error(tl('하중 대상 절점이 0개입니다: {v}', { v: describe(item.select) }));
-      spec.loads.push(item);
-      log.push(tl('하중 추가 {v}', { v: item.id }));
+      (tgt ? tgt.loads : spec.loads).push(item);
+      log.push(tgt ? tl('스텝 {s} 하중 추가 {v}', { s: spec.steps.indexOf(tgt) + 2, v: item.id }) : tl('하중 추가 {v}', { v: item.id }));
+    } else if (k === 'add_step') {
+      spec.steps = spec.steps || [];
+      const it = newStep();
+      if (op.type !== undefined) {
+        if (!STEP_TYPES.includes(op.type)) throw new Error(tl('스텝 종류는 auto, load, arclength 중 하나입니다'));
+        it.type = op.type;
+      }
+      if (op.increments !== undefined) it.increments = Math.max(1, Math.round(num(op.increments, 'increments')));
+      if (op.lam_max !== undefined) it.lam_max = num(op.lam_max, 'lam_max');
+      if (op.name) it.name = String(op.name);
+      spec.steps.push(it);
+      spec.edit_step = spec.steps.length + 1;
+      log.push(tl('스텝 {n} 추가', { n: spec.steps.length + 1 }));
+    } else if (k === 'remove_step') {
+      const n = Math.round(num(op.step, 'step'));
+      if (n < 2 || n > (spec.steps || []).length + 1) throw new Error(tl('지울 수 있는 스텝은 2 ~ {m} 입니다', { m: (spec.steps || []).length + 1 }));
+      const gone = new Set(spec.steps[n - 2].bcs.map((b) => b.id));
+      spec.steps.splice(n - 2, 1);
+      for (const q of spec.steps) q.release = q.release.filter((id) => !gone.has(id));
+      spec.edit_step = Math.min(spec.edit_step || 1, spec.steps.length + 1);
+      log.push(tl('스텝 {n} 삭제', { n }));
+    } else if (k === 'set_edit_step') {
+      const n = Math.round(num(op.step, 'step'));
+      if (n < 1 || n > (spec.steps || []).length + 1) throw new Error(tl('스텝 {n} 이 없습니다 (지금 스텝 {m}개)', { n, m: (spec.steps || []).length + 1 }));
+      spec.edit_step = n;
+      log.push(tl('편집 스텝 {n}', { n }));
+    } else if (k === 'release' || k === 'unrelease') {
+      const tgt = stepTarget(spec, op);
+      if (!tgt) throw new Error(tl('구속 풀기는 스텝 2 부터 줄 수 있습니다'));
+      const n = spec.steps.indexOf(tgt) + 2;
+      const ids = op.ids || (op.id ? [op.id] : []);
+      if (!ids.length) throw new Error(tl('풀 구속 id 가 없습니다'));
+      const before = spec.bcs.concat(...spec.steps.slice(0, n - 2).map((q) => q.bcs));
+      for (const id of ids) {
+        if (k === 'unrelease') {
+          tgt.release = tgt.release.filter((q) => q !== id);
+          continue;
+        }
+        if (!before.some((b) => b.id === id)) throw new Error(tl('스텝 {n} 앞에 구속 {v} 가 없습니다', { n, v: id }));
+        if (spec.steps.slice(0, n - 2).some((q) => q.release.includes(id))) throw new Error(tl('구속 {v} 는 이미 앞 스텝에서 풀렸습니다', { v: id }));
+        if (!tgt.release.includes(id)) tgt.release.push(id);
+      }
+      log.push(k === 'release' ? tl('스텝 {n} 구속 풀기 {v}', { n, v: ids.join(', ') }) : tl('스텝 {n} 풀기 취소 {v}', { n, v: ids.join(', ') }));
     } else if (k === 'add_symmetry') {
       const axis = String(op.axis || 'x').toLowerCase();
       if (!(axis in AXN)) throw new Error(tl('대칭면 축은 x, y, z 중 하나여야 합니다'));
@@ -152,19 +216,30 @@ export function applyOps(spec0, ops, geo) {
       log.push(tl('대칭 추가 {a} = {v}', { a: axis, v: at }));
     } else if (k === 'remove') {
       const keys = ['bcs', 'loads', 'plots', 'symmetry'];
-      const n = keys.reduce((s, q) => s + spec[q].length, 0);
+      const cnt = () => keys.reduce((s, q) => s + spec[q].length, 0) + (spec.steps || []).reduce((s, q) => s + q.bcs.length + q.loads.length, 0);
+      const n = cnt();
       for (const q of keys) spec[q] = spec[q].filter((x) => x.id !== op.id);
+      for (const q of spec.steps || []) {
+        q.bcs = q.bcs.filter((x) => x.id !== op.id);
+        q.loads = q.loads.filter((x) => x.id !== op.id);
+        q.release = q.release.filter((x) => x !== op.id);
+      }
       if (spec.axes) delete spec.axes[op.id];
-      if (n === keys.reduce((s, q) => s + spec[q].length, 0)) throw new Error(tl("id '{v}' 를 찾을 수 없습니다", { v: op.id }));
+      if (n === cnt()) throw new Error(tl("id '{v}' 를 찾을 수 없습니다", { v: op.id }));
       log.push(tl('삭제 {v}', { v: op.id }));
     } else if (k === 'clear') {
       const what = op.what || 'all';
       for (const q of ['bcs', 'loads', 'plots', 'symmetry']) if (what === q || what === 'all') spec[q] = [];
+      if (what === 'steps' || what === 'all') {
+        spec.steps = [];
+        spec.edit_step = 1;
+      }
       if (what === 'creases' || what === 'all') spec.creases = {};
       log.push(tl('초기화 {v}', { v: what }));
     } else if (k === 'update') {
       let hit = null;
       for (const q of ['bcs', 'loads', 'plots', 'symmetry']) for (const x of spec[q]) if (x.id === op.id) hit = x;
+      for (const x of allBcs(spec).concat(allLoads(spec))) if (x.id === op.id) hit = x;
       if (!hit) throw new Error(tl("id '{v}' 를 찾을 수 없습니다", { v: op.id }));
       for (const [f, v0] of Object.entries(op)) {
         if (f === 'op' || f === 'id') continue;
@@ -220,6 +295,18 @@ export function applyOps(spec0, ops, geo) {
       }
       if (spec.bh.model && !['N5B8', 'N4B5'].includes(spec.bh.model)) throw new Error(tl('model 은 N5B8 또는 N4B5 입니다'));
       log.push(tl('BH 설정'));
+    } else if (k === 'set_step' && op.step !== undefined && Math.round(+op.step) > 1) {
+      const n = Math.round(num(op.step, 'step'));
+      const q = (spec.steps || [])[n - 2];
+      if (!q) throw new Error(tl('스텝 {n} 이 없습니다 (지금 스텝 {m}개)', { n, m: (spec.steps || []).length + 1 }));
+      if ('type' in op) {
+        if (!STEP_TYPES.includes(op.type)) throw new Error(tl('스텝 종류는 auto, load, arclength 중 하나입니다'));
+        q.type = op.type;
+      }
+      if ('increments' in op) q.increments = Math.max(1, Math.round(num(op.increments, 'increments')));
+      if ('lam_max' in op) q.lam_max = num(op.lam_max, 'lam_max');
+      if ('name' in op) q.name = op.name ? String(op.name) : undefined;
+      log.push(tl('스텝 {n} 설정', { n }));
     } else if (k === 'set_step') {
       const st = spec.step;
       if ('type' in op) {
@@ -269,8 +356,8 @@ export function applyOps(spec0, ops, geo) {
       const s = num(op.factor, 'factor');
       if (!(s > 0)) throw new Error(tl('배율은 0보다 커야 합니다'));
       newGeo = scaleGeo(g, s);
-      for (const q of ['bcs', 'loads']) for (const it of spec[q]) if (it.select) it.select = scaleSel(it.select, s);
-      for (const it of spec.bcs) if (it.value) it.value *= s;
+      for (const it of allBcs(spec).concat(allLoads(spec))) if (it.select) it.select = scaleSel(it.select, s);
+      for (const it of allBcs(spec)) if (it.value) it.value *= s;
       for (const it of spec.symmetry) it.at *= s;
       if (op.thickness) spec.sections['*'].thickness *= s;
       log.push(tl('형상 {v}배', { v: s }));
@@ -314,16 +401,17 @@ function symEdges(geo, s) {
 export function preview(spec, geo) {
   const out = { bcs: [], loads: [], symmetry: [], errors: [] };
   if (!geo) return out;
-  for (const b of spec.bcs) {
+  for (const [b, sn] of tagged(spec, 'bcs')) {
     try {
-      out.bcs.push({ id: b.id, nodes: resolve(geo, b.select), dofs: b.dofs, value: b.value, desc: describe(b.select) });
+      out.bcs.push({ id: b.id, step: sn, nodes: resolve(geo, b.select), dofs: b.dofs, value: b.value, desc: describe(b.select) });
     } catch (e) {
-      out.bcs.push({ id: b.id, nodes: [], dofs: b.dofs, value: b.value, desc: '?' });
+      out.bcs.push({ id: b.id, step: sn, nodes: [], dofs: b.dofs, value: b.value, desc: '?' });
       out.errors.push(`${b.id}: ${e.message}`);
     }
   }
   const t = spec.sections['*'].thickness;
-  for (const l of spec.loads) {
+  for (const [l, sn] of tagged(spec, 'loads')) {
+    const n0 = out.loads.length;
     try {
       if (l.type === 'force') {
         const ids = resolve(geo, l.select);
@@ -353,6 +441,7 @@ export function preview(spec, geo) {
       out.loads.push({ id: l.id, type: l.type, nodes: [], vectors: [], desc: '?' });
       out.errors.push(`${l.id}: ${e.message}`);
     }
+    for (let q = n0; q < out.loads.length; q++) out.loads[q].step = sn;
   }
   for (const s of spec.symmetry) out.symmetry.push({ id: s.id, axis: s.axis, at: s.at, edges: symEdges(geo, s), desc: tl('{a} = {v} 평면', { a: s.axis, v: +s.at.toPrecision(6) }) });
   return out;
@@ -373,7 +462,13 @@ export function warnings(spec, geo) {
   if (!spec.bcs.length && !spec.symmetry.length && st !== 'modal') out.push(tl('구속이 없습니다 (강체 운동 가능)'));
   else if (st !== 'modal' && [1, 2, 3].some((d) => !fixed.has(d))) out.push(tl('병진 자유도 중 구속되지 않은 방향이 있습니다: ') + [1, 2, 3].filter((d) => !fixed.has(d)).map((d) => 'xyz'[d - 1]).join(', '));
   const moving = spec.bcs.some((b) => b.value);
-  if (!moving && !spec.loads.length && ['static', 'arclength'].includes(st)) out.push(tl('하중이나 강제 변위가 없습니다'));
+  const later = (spec.steps || []).some((q) => q.bcs.length || q.loads.length || q.release.length);
+  if (!moving && !spec.loads.length && !later && ['static', 'arclength'].includes(st)) out.push(tl('하중이나 강제 변위가 없습니다'));
+  if ((spec.steps || []).length && !['static', 'arclength'].includes(st)) out.push(tl('스텝 2 이후는 정적·호장법 해석에서만 계산합니다'));
+  if ((spec.steps || []).length && spec.bh.cycles > 0) out.push(tl('반복 하중은 스텝 1 에만 적용됩니다'));
+  (spec.steps || []).forEach((q, k) => {
+    if (!q.bcs.length && !q.loads.length && !q.release.length) out.push(tl('스텝 {n}: 구속·하중·풀기가 없습니다', { n: k + 2 }));
+  });
   if (spec.bh.plastic_hinge && !spec.materials.default.yield && spec.bh.fold_yield == null) out.push(tl('소성 힌지를 켰지만 재료 항복 응력이 없어 힌지는 탄성으로 계산합니다'));
   if (st === 'modal' && !(spec.materials.default.rho > 0) && spec.bh.use_mass !== false) out.push(tl('모달 해석에는 밀도가 필요합니다'));
   if (spec.bh.contact && !['static', 'arclength'].includes(st)) out.push(tl('기하 접촉은 정적·호장법 해석에서만 적용됩니다'));
@@ -474,6 +569,7 @@ export function coreInput(spec, geo) {
   }
   if (st.stop) analysis.stop = st.stop;
   if (bh.compat) analysis.exact = false;
+  if ((spec.steps || []).length && (type === 'displacement' || type === 'force')) analysis.stages = stagesOf(spec, geo);
   if (type === 'kinematic' && (bh.drivers || []).length) {
     analysis.driverEdges = bh.drivers.map((k) => k.split('-').map(Number));
     analysis.targets = (bh.targets || []).map((d) => (d * Math.PI) / 180);
@@ -492,6 +588,64 @@ export function coreInput(spec, geo) {
     symmetry,
     analysis,
   };
+}
+
+function stagesOf(spec, geo) {
+  const m = spec.materials.default;
+  const t = spec.sections['*'].thickness;
+  return spec.steps.map((q, k) => {
+    const supp = new Map(), disp = new Map(), forces = new Map(), rel = new Map();
+    const pressures = [];
+    for (const b of q.bcs) {
+      for (const i of resolve(geo, b.select)) {
+        if (!b.value) {
+          const s = supp.get(i) || [0, 0, 0];
+          for (const d of b.dofs) s[d - 1] = 1;
+          supp.set(i, s);
+        } else {
+          const v = disp.get(i) || [null, null, null];
+          v[b.dofs[0] - 1] = b.value;
+          disp.set(i, v);
+        }
+      }
+    }
+    for (const l of q.loads) {
+      if (l.type === 'force') {
+        const ids = resolve(geo, l.select);
+        const v = l.per_node ? l.vector : l.vector.map((x) => x / Math.max(ids.length, 1));
+        for (const i of ids) {
+          const f = forces.get(i) || [0, 0, 0];
+          for (let c = 0; c < 3; c++) f[c] += v[c];
+          forces.set(i, f);
+        }
+      } else if (l.type === 'pressure') {
+        pressures.push({ faces: facesOf(geo, resolve(geo, l.select)), p: l.value, mode: l.mode, dir: l.direction || [0, 0, -1], flip: l.flip || [] });
+      } else {
+        const gm = Math.hypot(...l.vector);
+        if (gm > 0 && m.rho > 0) pressures.push({ faces: geo.panels.map((_, i) => i), p: m.rho * t * gm, mode: 'global', dir: l.vector.map((x) => x / gm) });
+      }
+    }
+    const before = spec.bcs.concat(...spec.steps.slice(0, k).map((z) => z.bcs));
+    for (const id of q.release) {
+      const b = before.find((z) => z.id === id);
+      if (!b) continue;
+      for (const i of resolve(geo, b.select)) {
+        const r = rel.get(i) || [0, 0, 0];
+        for (const d of b.dofs) r[d - 1] = 1;
+        rel.set(i, r);
+      }
+    }
+    return {
+      type: q.type || 'auto',
+      increments: q.increments || 50,
+      lamMax: q.lam_max ?? 1,
+      supports: [...supp].map(([i, s]) => [i, ...s]),
+      displacements: [...disp].map(([i, v]) => [i, ...v]),
+      forces: [...forces].map(([i, f]) => [i, ...f]),
+      pressures,
+      release: [...rel].map(([i, r]) => [i, ...r]),
+    };
+  });
 }
 
 function modelSummary() {
@@ -529,6 +683,8 @@ function setModel(geo, spec) {
   S.gen += 1;
   S.geo = geo;
   S.spec = spec || defaultSpec();
+  S.spec.steps = S.spec.steps || [];
+  S.spec.edit_step = Math.min(S.spec.edit_step || 1, S.spec.steps.length + 1);
   S.undo = [];
   S.result = null;
   S.stale = false;
@@ -547,7 +703,7 @@ function apply(ops) {
   }
   S.undo.push({ spec: saved, geo: savedGeo });
   S.undo.splice(0, Math.max(0, S.undo.length - 30));
-  if (ops.some((o) => o.op !== 'add_plot' && o.op !== 'set_view' && !(o.op === 'remove' && String(o.id).startsWith('pl')))) S.stale = S.result !== null;
+  if (ops.some((o) => o.op !== 'add_plot' && o.op !== 'set_view' && o.op !== 'set_edit_step' && !(o.op === 'remove' && String(o.id).startsWith('pl')))) S.stale = S.result !== null;
   return r.log;
 }
 
@@ -631,6 +787,7 @@ function forceSeries(res) {
   const r = res.result;
   const { raw, stride, nd } = res;
   const n = r.lam.length;
+  if (r.stageEnd) return { name: tl('스텝 진행 (스텝 번호 − 1 + 스텝 안 λ)'), y: r.stage.map((q, i) => q + r.lam[i]) };
   if (res.mode === 'force') {
     const Fm = Math.hypot(...[0, 1, 2].map((k) => r.F.reduce((s, v, i) => s + (i % 3 === k ? v : 0), 0)));
     return { name: Fm > 0 ? tl('작용 하중 합 λ·|ΣF| (N)') : tl('하중 계수 λ'), y: r.lam.map((l) => l * (Fm || 1)), lam: r.lam };
@@ -870,7 +1027,9 @@ async function plotList() {
   }
   if (res.kind === 'modal') customPlots(res, out);
   const ax = S.spec.axes || {};
+  const se = res.result.stageEnd;
   for (const p of out) {
+    if (se && se.length > 1 && p.xlabel === tl('스텝')) p.vlines = se.slice(0, -1);
     const a = { ...(ax.all || {}), ...(ax[p.id] || {}) };
     if (a.x) p.xr = a.x;
     if (a.y) p.yr = a.y;
@@ -882,7 +1041,9 @@ function buildMeta(res) {
   const { kind, mode, result, raw: frames, stride, nn, count } = res;
   const labels = [];
   for (let i = 0; i < count; i++) {
-    if (kind === 'static') {
+    if (kind === 'static' && result.stageEnd) {
+      labels.push(tl('스텝 {s} · 프레임 {i} · λ={v}', { s: result.stage[i] + 1, i, v: (+result.lam[i]).toPrecision(4) }));
+    } else if (kind === 'static') {
       const legs = S.spec.bh.cycles > 0 ? Math.round(Math.max(...result.s)) : 1;
       const sv = result.s[i];
       labels.push(mode === 'force' ? tl('스텝 {i} · λ={v}', { i, v: (+result.lam[i]).toPrecision(4) }) : legs > 1 ? tl('스텝 {i} · 구간 {a}/{b}', { i, a: Math.min(legs, Math.floor(sv) + (sv % 1 > 0 ? 1 : 0)) || 1, b: legs }) : tl('스텝 {i} · 진행 {v}%', { i, v: (100 * sv).toFixed(1) }));
@@ -908,13 +1069,24 @@ function buildMeta(res) {
     const L = count - 1;
     let umax = 0;
     for (let f = 0; f < count; f++) for (let k = 0; k < nn; k++) umax = Math.max(umax, Math.hypot(frames[f * stride + 3 * k], frames[f * stride + 3 * k + 1], frames[f * stride + 3 * k + 2]));
-    summary[tl('풀이')] = mode === 'force' ? tl('호장법 (MGDCM)') : tl('강제 변위 (감쇠 뉴턴)');
+    const staged = !!result.stageEnd;
+    summary[tl('풀이')] = staged ? tl('다단계 정적 ({n} 스텝)', { n: result.stages }) : mode === 'force' ? tl('호장법 (MGDCM)') : tl('강제 변위 (감쇠 뉴턴)');
     summary[tl('증분')] = L;
     summary[tl('최대 변위 (전 스텝, mm)')] = umax;
-    if (mode === 'force') summary[tl('최종 하중 계수 λ')] = result.lam[L];
     const f = forceSeries(res);
-    summary[mode === 'force' ? tl('최종 하중 (N)') : tl('최종 반력 (N)')] = f.y[L];
-    summary[tl('최대 반력/하중 (N)')] = Math.max(...f.y.map(Math.abs));
+    if (staged) {
+      const STN = { completed: '완료', load_reached: '목표 하중 도달', max_increments: '최대 증분 도달', stop_criterion: '정지 조건', no_convergence: '수렴 실패로 중단', radius_underflow: '호장 반경이 너무 작아 중단', contact_blocked: '강제 변위 절점이 접촉에 막혀 중단' };
+      const done = result.stageEnd.length;
+      result.stageEnd.forEach((e, k) => {
+        const stt = result.stageStatus[k];
+        summary[tl('스텝 {n}', { n: k + 1 })] = `${STN[stt] ? tl(STN[stt]) : stt} · ${tl('프레임 {a}~{b}', { a: k ? result.stageEnd[k - 1] : 0, b: e })} · λ ${(+result.lam[e]).toPrecision(4)}`;
+      });
+      if (done < result.stages) notes.push(tl('스텝 {n} 에서 멈춰 이후 스텝은 계산하지 않았습니다', { n: done }));
+    } else {
+      if (mode === 'force') summary[tl('최종 하중 계수 λ')] = result.lam[L];
+      summary[mode === 'force' ? tl('최종 하중 (N)') : tl('최종 반력 (N)')] = f.y[L];
+      summary[tl('최대 반력/하중 (N)')] = Math.max(...f.y.map(Math.abs));
+    }
     summary[tl('바 / 접힘 / 휨 에너지 (N·mm)')] = [result.US[L], result.UF[L], result.UB[L] + result.UE[L]];
     if (result.Wp[L]) summary[tl('소성 소산 (N·mm)')] = result.Wp[L];
     const ptop = plasticTop(res, L, 5);
@@ -933,6 +1105,8 @@ function buildMeta(res) {
     if (retries) notes.push(tl('증분 재시도 {n}회 (MERLIN2 방식 보폭 조절)', { n: retries }));
     if (S.spec.bh.contact && result.minDist && result.minDist[0] >= 0 && result.minDist[0] <= (S.spec.bh.gap || 0) * 1.0001) notes.push(tl('처음 형상에서 서로 다른 부품이 접촉 간격({g} mm) 이하로 붙어 있습니다. 누름판 등을 간격보다 조금 더 띄워 두세요', { g: S.spec.bh.gap }));
     if (result.status === 'contact_blocked' && S.spec.bh.contact) notes.push(tl('접촉 간격 {g} mm 로 해석했습니다. 막힌 곳이 더 접힐 수 없는 상태(겹겹이 납작해짐)가 아니라면, 간격이 작아 장벽이 가팔라서일 수 있으니 기하 접촉 아래 접촉 간격을 키워 다시 돌려 보세요', { g: +(S.spec.bh.gap || S.spec.sections['*'].thickness).toPrecision(4) }));
+    const snaps = (result.notes || []).filter((q) => q === 'snap').length;
+    if (snaps) notes.push(tl('하중 제어 스텝에서 극한점(스냅)을 만나 에너지 최소화로 다음 평형으로 넘긴 증분 {n}회', { n: snaps }));
     const emin = (result.notes || []).filter((q) => q === 'energy_min').length;
     if (emin) notes.push(tl('뉴턴이 수렴하지 않아 에너지 최소화로 넘긴 증분 {n}회 (접촉 해석)', { n: emin }));
   } else if (kind === 'modal') {
@@ -966,7 +1140,7 @@ function buildMeta(res) {
   }
   if (kind === 'modal' && result.dof && result.dof.rigidRemoved === 0 && !result.useMass) notes.push(tl('K 의 0 고유값 수 = 강체 모드 + 기구 모드 (패널 휨·접힘 강성이 있으면 기구 모드는 작은 양수 고유값)'));
   summary.notes = notes;
-  res.meta = { kind, solver: 'bh', frames: labels, fields, summary, mode, nInput: S.geo.nodes.length, mechModes: result.mechModes || 0 };
+  res.meta = { kind, solver: 'bh', frames: labels, fields, summary, mode, nInput: S.geo.nodes.length, mechModes: result.mechModes || 0, stageEnd: result.stageEnd || null };
 }
 
 function buildResult(kind, mode, model, result, frames, elapsed) {

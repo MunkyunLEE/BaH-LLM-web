@@ -2880,5 +2880,164 @@
    "ask": false,
    "run": false
   }
+ },
+ {
+  "text": "스텝 추가",
+  "lang": "ko",
+  "expect": {
+   "ops": [
+    {
+     "op": "add_step"
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "스텝 2: 1번 점 z 방향으로 20 mm",
+  "lang": "ko",
+  "expect": {
+   "ops": [
+    {
+     "op": "add_bc",
+     "select": {
+      "nodes": [
+       0
+      ]
+     },
+     "dofs": [
+      3
+     ],
+     "value": 20,
+     "name": "강제 변위",
+     "step": 2
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "다음 스텝에서 bc1 풀기",
+  "lang": "ko",
+  "expect": {
+   "ops": [
+    {
+     "op": "release",
+     "id": "bc1",
+     "step": 2
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  },
+  "pre": [
+   "1번 점 고정"
+  ]
+ },
+ {
+  "text": "bc1 풀어줘",
+  "lang": "ko",
+  "expect": {
+   "ops": [
+    {
+     "op": "release",
+     "id": "bc1"
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  },
+  "pre": [
+   "1번 점 고정",
+   "스텝 추가"
+  ]
+ },
+ {
+  "text": "스텝 2 에서 위쪽 면에 0.01 MPa 압력",
+  "lang": "ko",
+  "expect": {
+   "ops": [
+    {
+     "op": "add_load",
+     "type": "pressure",
+     "value": 0.01,
+     "select": {
+      "plane": {
+       "axis": "z",
+       "at": "max"
+      }
+     },
+     "mode": "local",
+     "step": 2
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "add step",
+  "lang": "en",
+  "expect": {
+   "ops": [
+    {
+     "op": "add_step"
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
+ },
+ {
+  "text": "in step 2, release bc1",
+  "lang": "en",
+  "expect": {
+   "ops": [
+    {
+     "op": "release",
+     "id": "bc1",
+     "step": 2
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  },
+  "pre": [
+   "fix node 1"
+  ]
+ },
+ {
+  "text": "next step: node 3 z 10 mm",
+  "lang": "en",
+  "expect": {
+   "ops": [
+    {
+     "op": "add_bc",
+     "select": {
+      "nodes": [
+       2
+      ]
+     },
+     "dofs": [
+      3
+     ],
+     "value": 10,
+     "name": "강제 변위",
+     "step": 2
+    }
+   ],
+   "ok": true,
+   "ask": false,
+   "run": false
+  }
  }
 ]

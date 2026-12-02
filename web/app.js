@@ -391,7 +391,10 @@ function buildSymbols() {
     }
   }
   const AX = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
-  for (const bc of st.preview.bcs) {
+  const es = st.spec.edit_step || 1;
+  const gone = new Set((st.spec.steps || []).slice(0, es - 1).flatMap((q) => q.release));
+  const vis = (q) => (q.step || 1) <= es && !gone.has(q.id);
+  for (const bc of st.preview.bcs.filter(vis)) {
     const hot = bc.id === highlightId;
     const seg = [];
     const rot = [];
@@ -481,7 +484,7 @@ function buildSymbols() {
     else pl.scale.set(tmp[0], tmp[1], 1);
     G.symbols.add(pl);
   }
-  for (const ld of st.preview.loads.filter((l) => l.type === 'pressure')) {
+  for (const ld of st.preview.loads.filter((l) => l.type === 'pressure' && vis(l))) {
     const hot = ld.id === highlightId;
     const col = hot ? 0xffc857 : ld.mode === 'local' ? 0xff8a5c : 0xff5c5c;
     for (const k of sample(ld.centers.length, 400)) {
@@ -493,7 +496,7 @@ function buildSymbols() {
       G.symbols.add(a);
     }
   }
-  for (const ld of st.preview.loads.filter((l) => l.type !== 'pressure')) {
+  for (const ld of st.preview.loads.filter((l) => l.type !== 'pressure' && vis(l))) {
     const hot = ld.id === highlightId;
     const col = hot ? 0xffc857 : ld.type === 'moment' ? 0xc792ea : 0xff5c5c;
     if (ld.type === 'gravity') {
@@ -978,13 +981,21 @@ function note(msg, err) {
   m.style.color = err ? 'var(--err)' : '';
 }
 
+function curStep() {
+  const es = st.spec.edit_step || 1;
+  return es > 1 ? st.spec.steps[es - 2] : st.spec;
+}
+
 function renderLists() {
   const pv = st.preview;
   const bl = $('bcList');
   bl.innerHTML = '';
-  $('bcCount').textContent = st.spec.bcs.length ? t('{n}개', { n: st.spec.bcs.length }) : '';
-  if (!st.spec.bcs.length) bl.append(el('div', 'empty', t('없음. 오른쪽에서 문장으로 지시하세요')));
-  for (const b of st.spec.bcs) {
+  const es = st.spec.edit_step || 1;
+  const cs = curStep();
+  const tag = es > 1 ? t(' · 스텝 {n}', { n: es }) : '';
+  $('bcCount').textContent = (cs.bcs.length ? t('{n}개', { n: cs.bcs.length }) : '') + tag;
+  if (!cs.bcs.length) bl.append(el('div', 'empty', es > 1 ? t('이 스텝에서 더하는 구속·강제 변위가 없습니다') : t('없음. 오른쪽에서 문장으로 지시하세요')));
+  for (const b of cs.bcs) {
     const p = pv.bcs.find((x) => x.id === b.id);
     const it = el('div', 'item' + (highlightId === b.id ? ' sel' : ''));
     const top = el('div', 'top');
@@ -1016,12 +1027,34 @@ function renderLists() {
     };
     bl.append(it);
   }
+  if (es > 1) {
+    const before = st.spec.bcs.concat(...st.spec.steps.slice(0, es - 2).map((q) => q.bcs));
+    const gone = new Set(st.spec.steps.slice(0, es - 2).flatMap((q) => q.release));
+    const live = before.filter((b) => !gone.has(b.id));
+    if (live.length) {
+      const box = el('div', 'item');
+      box.append(el('div', 'desc', t('앞 스텝 구속 (이 스텝에서 유지, 누르면 풀기: 반력을 이 스텝 동안 0 까지 줄임)')));
+      const ed = el('div', 'edit');
+      for (const b of live) {
+        const on = cs.release.includes(b.id);
+        const bt = el('button', 'mini' + (on ? ' on' : ''), on ? t('{v} 풀림', { v: b.id }) : t('{v} 유지', { v: b.id }));
+        bt.title = `${bcName(b.name || '구속')} · ${describeBC(b)}`;
+        bt.onclick = (e) => {
+          e.stopPropagation();
+          ops([{ op: on ? 'unrelease' : 'release', step: es, id: b.id }]);
+        };
+        ed.append(bt);
+      }
+      box.append(ed);
+      bl.append(box);
+    }
+  }
   const ll = $('ldList');
   ll.innerHTML = '';
-  $('ldCount').textContent = st.spec.loads.length ? t('{n}개', { n: st.spec.loads.length }) : '';
-  if (!st.spec.loads.length) ll.append(el('div', 'empty', t('없음')));
+  $('ldCount').textContent = (cs.loads.length ? t('{n}개', { n: cs.loads.length }) : '') + tag;
+  if (!cs.loads.length) ll.append(el('div', 'empty', es > 1 ? t('이 스텝에서 더하는 하중이 없습니다 (앞 스텝 하중은 유지)') : t('없음')));
   const tn = { force: t('힘 (N)'), pressure: t('압력 (MPa)'), gravity: t('자중 (mm/s²)') };
-  for (const l of st.spec.loads) {
+  for (const l of cs.loads) {
     const p = pv.loads.find((x) => x.id === l.id);
     const it = el('div', 'item' + (highlightId === l.id ? ' sel' : ''));
     const top = el('div', 'top');
@@ -1143,6 +1176,23 @@ function renderControls() {
   $('modes').value = s.step.modes;
   $('imperfection').value = s.step.imperfection || 0;
   if (document.activeElement !== $('lamMax')) $('lamMax').value = s.step.lam_max ?? '';
+  const nst = (s.steps || []).length + 1;
+  const es = Math.min(s.edit_step || 1, nst);
+  $('editStep').innerHTML = '';
+  for (let k = 1; k <= nst; k++) {
+    const o = el('option', '', k === 1 ? t('스텝 1 (기본)') : (s.steps[k - 2].name ? `${t('스텝 {n}', { n: k })} · ${s.steps[k - 2].name}` : t('스텝 {n}', { n: k })));
+    o.value = k;
+    $('editStep').append(o);
+  }
+  $('editStep').value = es;
+  $('delStep').disabled = es < 2;
+  $('stepBox').hidden = es < 2;
+  if (es > 1) {
+    const q = s.steps[es - 2];
+    $('stepKind').value = q.type || 'auto';
+    if (document.activeElement !== $('stepIncr')) $('stepIncr').value = q.increments || 50;
+    if (document.activeElement !== $('stepLam')) $('stepLam').value = q.lam_max ?? 1;
+  }
   $('bhModel').value = s.bh.model || 'N5B8';
   $('bhCalib').value = s.bh.calib || 'auto';
   const m = s.materials.default;
@@ -1284,6 +1334,11 @@ function chart(p) {
     if (s.x.length <= 40) s.x.forEach((v, i) => inside(v, s.y[i]) && mk('circle', { cx: X(v), cy: Y(s.y[i]), r: 2.2, fill: COLORS[k % COLORS.length] }, undefined, g));
   });
   (p.refs || []).forEach((s, k) => line(s, { stroke: REFC[k % REFC.length], 'stroke-width': 1.8, 'stroke-dasharray': '5 3' }));
+  (p.vlines || []).forEach((v, k) => {
+    if (v < x0 || v > x1) return;
+    mk('line', { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: '#c792ea', 'stroke-width': 1, 'stroke-dasharray': '3 3' });
+    mk('text', { x: X(v) + 3, y: m.t + 10, 'font-size': 9, fill: '#c792ea' }, tr('스텝 {n}', { n: k + 2 }));
+  });
   const tag = [p.xr || p.yr ? tr('지정 범위') : '', out ? tr('범위 밖 {n}점', { n: out }) : ''].filter(Boolean).join(' · ');
   if (tag) mk('text', { x: W - m.r - 4, y: m.t + 12, 'text-anchor': 'end', 'font-size': 10, fill: out ? '#f0a35c' : '#8492a6' }, tag);
   return svg;
@@ -2014,6 +2069,15 @@ function bind() {
   $('modes').onchange = (e) => ops([{ op: 'set_step', modes: +e.target.value || 1 }]);
   $('imperfection').onchange = (e) => ops([{ op: 'set_step', imperfection: +e.target.value || 0 }]);
   $('lamMax').onchange = (e) => ops([{ op: 'set_step', lam_max: e.target.value === '' ? null : +e.target.value }]);
+  $('editStep').onchange = (e) => ops([{ op: 'set_edit_step', step: +e.target.value }]);
+  $('addStep').onclick = () => ops([{ op: 'add_step' }]);
+  $('delStep').onclick = () => {
+    const n = st.spec.edit_step || 1;
+    if (n > 1) ops([{ op: 'remove_step', step: n }]);
+  };
+  $('stepKind').onchange = (e) => ops([{ op: 'set_step', step: st.spec.edit_step, type: e.target.value }]);
+  $('stepIncr').onchange = (e) => ops([{ op: 'set_step', step: st.spec.edit_step, increments: +e.target.value || 1 }]);
+  $('stepLam').onchange = (e) => ops([{ op: 'set_step', step: st.spec.edit_step, lam_max: +e.target.value || 1 }]);
   $('bhModel').onchange = (e) => ops([{ op: 'set_bh', model: e.target.value, ...(e.target.value === 'N4B5' ? { calib: 'manual' } : {}) }]);
   $('bhCalib').onchange = (e) => ops([{ op: 'set_bh', calib: e.target.value }]);
   $('matE').onchange = (e) => ops([{ op: 'set_material', E: +e.target.value }]);

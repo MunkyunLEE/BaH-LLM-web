@@ -125,6 +125,7 @@ button.danger:hover{background:#7a2c3d}
 .plot .refrow i{display:inline-block;width:14px;flex:none}
 .plot .refrow span{flex:1}
 .mini{font-size:10px;padding:2px 6px}
+.mini.on{background:#5a3a14;border-color:#f0a35c;color:#ffd7a8}
 .plot label.mini{display:inline-block;margin-top:6px;cursor:pointer}
 #hud .pickinfo{color:var(--text);line-height:1.5;font-variant-numeric:tabular-nums}
 #hud .pickinfo div:first-child{font-weight:600;color:#ffc857}

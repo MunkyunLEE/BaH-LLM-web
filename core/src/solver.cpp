@@ -644,6 +644,20 @@ void Analysis::stepLoad() {
             break;
         }
     }
+    if (ok && iter > 15 && bl > 1e-6 * target) ok = false;
+    if (!ok && bl < 1e-3 * target / set.maxIcr && !follower) {
+        U = Ubak;
+        lt = std::min(lmd + target / set.maxIcr, target);
+        VecX Um = U;
+        int it2 = 0;
+        if (minimize(Um, lt, it2)) {
+            U = Um;
+            iter = it2;
+            ok = true;
+            bl = target / set.maxIcr;
+            notes.push_back("snap");
+        }
+    }
     if (!ok) {
         U = Ubak;
         icrm--;
@@ -656,6 +670,7 @@ void Analysis::stepLoad() {
         }
         return;
     }
+    attmpts = 0;
     lmd = lt;
     if (iter < 5) bl = std::min(bl * 1.5, 4 * target / set.maxIcr);
     VecX IF;
