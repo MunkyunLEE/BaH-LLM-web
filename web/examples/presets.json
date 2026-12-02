@@ -654,7 +654,7 @@
  "curved_crease": {
   "title": "11. 곡선 주름 2개 판 접기 (이산화 곡선 주름, Woodruff 2020)",
   "file": "cc_half.obj",
-  "note": "곡선 주름 2개(꺾은선 32칸)만 '접힘', 나머지 엣지는 '휨', L* 10000 mm (접힘 강성 매우 작음). x=0 끝 x 핀, 아래 날개 네 모서리 z 핀, 아래 변(y=0) y 핀. 위 날개(y≥60)에 면 법선 압력(Local)을 주어 호장법으로 접습니다. 입력 압력 0.05 MPa 는 기준값이고 실제 압력은 × λ.",
+  "note": "곡선 주름 2개(꺾은선 32칸)만 '접힘', 나머지 엣지는 '휨', L* 10000 mm (접힘 강성 매우 작음). x=0 끝 x 핀, 아래 날개 네 모서리 z 핀, 아래 변(y=0) y 핀. 위 날개(y≥60)에 면 법선 압력(Local)을 주어 호장법 500 증분으로 접습니다. 입력 압력 0.05 MPa 는 기준값이고 실제 압력은 × λ.",
   "prompts": [
    "해석 실행",
    "에너지 그래프"
@@ -890,12 +890,12 @@
    {
     "op": "set_step",
     "type": "static",
-    "increments": 100,
+    "increments": 500,
     "lam_max": 1
    }
   ],
   "title_en": "11. Sheet with two curved creases (discretized curved creases, Woodruff 2020)",
-  "note_en": "Only the two curved creases (32 polyline segments) are 'fold', all other edges 'bend', L* 10000 mm (very small fold stiffness). x pin at the x=0 end, z pins at the four corners of the lower flap, y pin on the bottom edge (y=0). A local normal pressure on the upper flap (y≥60) folds it with the arc-length method. The input pressure 0.05 MPa is a reference value; the applied pressure is × λ.",
+  "note_en": "Only the two curved creases (32 polyline segments) are 'fold', all other edges 'bend', L* 10000 mm (very small fold stiffness). x pin at the x=0 end, z pins at the four corners of the lower flap, y pin on the bottom edge (y=0). A local normal pressure on the upper flap (y≥60) folds it with the arc-length method (500 increments). The input pressure 0.05 MPa is a reference value; the applied pressure is × λ.",
   "prompts_en": [
    "run",
    "energy plot"
