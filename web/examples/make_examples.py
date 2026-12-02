@@ -200,21 +200,24 @@ arc_lo = [2, 3] + list(range(5, 34, 2))
 arc_hi = list(range(34, 51))
 arcs = [[a, b] for seq in (arc_lo, arc_hi) for a, b in zip(seq, seq[1:])]
 bot = [i for i, v in enumerate(Vc) if abs(v[1]) < 1e-6]
-top = [i for i, v in enumerate(Vc) if abs(v[1] - 100) < 1e-6]
+x0 = [i for i, v in enumerate(Vc) if abs(v[0]) < 1e-6]
+xmax = max(v[0] for v in Vc)
+zpin = [i for i, v in enumerate(Vc) if (abs(v[0]) < 1e-6 or abs(v[0] - xmax) < 1e-6) and v[1] < 25 + 1e-6]
 P["curved_crease"] = {
     "title": "12. 곡선 주름 2개 판 접기 (이산화 곡선 주름, Woodruff 2020)",
     "file": "cc_half.obj",
-    "note": "곡선 주름 2개(꺾은선 32칸)만 '접힘', 나머지 엣지는 '휨'. 아래 변(y=0) 고정, 위 변(y=100)을 z 를 묶은 채 -y 로 60 mm 밀어 접습니다. 주름 곡률 때문에 접힘각이 가운데보다 양 끝에서 큽니다. 초기 결함 0.05 mm.",
+    "note": "곡선 주름 2개(꺾은선 32칸)만 '접힘', 나머지 엣지는 '휨', L* 10000 mm (접힘 강성 매우 작음). x=0 끝 x 핀, 아래 날개 네 모서리 z 핀, 아래 변(y=0) y 핀. 위 날개(y≥60)에 면 법선 압력(Local)을 주어 호장법으로 접습니다. 입력 압력 0.05 MPa 는 기준값이고 실제 압력은 × λ.",
     "prompts": ["해석 실행", "에너지 그래프"],
     "ops": [
-        {"op": "set_material", "E": 3000, "nu": 0.3, "thickness": 0.3},
+        {"op": "set_material", "E": 1000, "nu": 0.3, "thickness": 1},
+        {"op": "set_bh", "Lstar": 10000},
         {"op": "set_crease", "edges": "all", "type": "bend"},
         {"op": "set_crease", "edges": arcs, "type": "fold"},
-        {"op": "add_bc", "select": {"nodes": bot}, "type": "fixed"},
-        {"op": "add_bc", "select": {"nodes": top}, "dofs": [2], "value": -60.0},
-        {"op": "add_bc", "select": {"nodes": top}, "dofs": [3]},
-        {"op": "add_bc", "select": {"nodes": [top[0]]}, "dofs": [1]},
-        {"op": "set_step", "type": "static", "increments": 100, "imperfection": 0.05},
+        {"op": "add_bc", "select": {"nodes": x0}, "dofs": [1], "name": "x 핀 (x=0 끝)"},
+        {"op": "add_bc", "select": {"nodes": zpin}, "dofs": [3], "name": "z 핀 (아래 날개 네 모서리)"},
+        {"op": "add_bc", "select": {"nodes": bot}, "dofs": [2], "name": "y 핀 (y=0 변)"},
+        {"op": "add_load", "type": "pressure", "select": {"box": {"min": [0, 60, 0], "max": [154, 101, 1]}}, "value": 0.05, "mode": "local"},
+        {"op": "set_step", "type": "static", "increments": 100, "lam_max": 1},
     ],
 }
 
@@ -298,7 +301,7 @@ EN = {
                      "Four corners of the base plate fixed, downward force on the free edge (nodes 5, 6) of a flap standing at 45°. With a 0.5 mm contact gap the flap stops without passing through the plate. After contact the stiffness rises, so the MGDCM load factor jumps.",
                      ["contact energy plot", "node 5 force-displacement plot", "run"]),
     "curved_crease": ("12. Sheet with two curved creases (discretized curved creases, Woodruff 2020)",
-                      "Only the two curved creases (32 polyline segments) are 'fold', all other edges 'bend'. Bottom edge (y=0) fixed, top edge (y=100) held in z and pushed -60 mm in y to fold. Because of the crease curvature the fold angle is larger at the ends than in the middle. Initial imperfection 0.05 mm.",
+                      "Only the two curved creases (32 polyline segments) are 'fold', all other edges 'bend', L* 10000 mm (very small fold stiffness). x pin at the x=0 end, z pins at the four corners of the lower flap, y pin on the bottom edge (y=0). A local normal pressure on the upper flap (y≥60) folds it with the arc-length method. The input pressure 0.05 MPa is a reference value; the applied pressure is × λ.",
                       ["run", "energy plot"]),
 }
 for k, (t, n, pr) in EN.items():
